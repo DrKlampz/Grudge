@@ -2,3 +2,4 @@ package-as: Grudge
 
 ignore:
   - README.md
+  - logo.png

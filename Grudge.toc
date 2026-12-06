@@ -4,7 +4,7 @@
 ## Author: David
 ## Version: @project-version@
 ## Category: PvP
-## IconTexture: Interface\Icons\INV_Misc_Bone_HumanSkull_01
+## IconTexture: Interface\AddOns\Grudge\Media\Icon
 ## AddonCompartmentFunc: Grudge_OnAddonCompartmentClick
 ## SavedVariables: GrudgeDB
 ## X-License: MIT
