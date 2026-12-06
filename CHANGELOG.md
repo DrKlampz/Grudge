@@ -1,3 +1,7 @@
+## v0.2.1
+
+- New: 24 more corner pieces to choose from under Options and looks > Artwork > Corner pieces: Chinese fret, cloud and wave, Celtic knots, scrollwork, flourishes and geometric styles
+
 ## v0.2.0
 
 - Renamed from Grudge to Wrath (the old name was taken on CurseForge). Slash command is now /wrath, saved data is WrathDB, so records start fresh.
