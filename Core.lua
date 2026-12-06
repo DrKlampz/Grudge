@@ -1,4 +1,4 @@
--- Grudge: a hit list for enemy-faction players, with kill and death records.
+-- Wrath: a hit list for enemy-faction players, with kill and death records.
 -- Core.lua holds settings, shared helpers, name handling, events and the slash command.
 local ADDON_NAME, N = ...
 N.name = ADDON_NAME
@@ -9,7 +9,7 @@ local function Trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "
 N.Trim = Trim
 
 -- Settings are shared by every character on the account. The records (who is on the hit list, kills, deaths) are not:
--- each character keeps its own under GrudgeDB.chars[<name>-<realm>].
+-- each character keeps its own under WrathDB.chars[<name>-<realm>].
 N.DEFAULTS = {
     minimap = { show = true, angle = 200 },
     alerts = true,            -- warn when a hit-list player comes into view
@@ -44,12 +44,12 @@ local function Merge(dst, src)
     return dst
 end
 
-function N.Print(msg) print("|cffd9534fGrudge:|r " .. tostring(msg)) end
+function N.Print(msg) print("|cffd9534fWrath:|r " .. tostring(msg)) end
 local Print = N.Print
 
 function N.Debug(msg)
     if not (N.db and N.db.debug) then return end
-    print("|cff888888Grudge debug:|r " .. tostring(msg))
+    print("|cff888888Wrath debug:|r " .. tostring(msg))
 end
 
 local reported = {}
@@ -70,7 +70,7 @@ function N.AddHook(name, fn) hooks[name] = hooks[name] or {}; table.insert(hooks
 function N.Fire(name, ...)
     for _, fn in ipairs(hooks[name] or {}) do
         local ok, err = pcall(fn, ...)
-        if not ok then N.ReportError("Grudge (" .. name .. ")", err) end
+        if not ok then N.ReportError("Wrath (" .. name .. ")", err) end
     end
 end
 local frame = CreateFrame("Frame")
@@ -82,15 +82,15 @@ end
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         if (...) ~= ADDON_NAME then return end
-        GrudgeDB = GrudgeDB or {}
-        N.db = Merge(GrudgeDB, N.DEFAULTS)
-        GrudgeDB.chars = GrudgeDB.chars or {}
+        WrathDB = WrathDB or {}
+        N.db = Merge(WrathDB, N.DEFAULTS)
+        WrathDB.chars = WrathDB.chars or {}
         N.Fire("loaded")
         return
     end
     for _, fn in ipairs(handlers[event] or {}) do
         local ok, err = pcall(fn, event, ...)
-        if not ok then N.ReportError("Grudge (" .. event .. ")", err) end
+        if not ok then N.ReportError("Wrath (" .. event .. ")", err) end
     end
 end)
 frame:RegisterEvent("ADDON_LOADED")
@@ -213,9 +213,9 @@ function N.MyFaction()
     if ok and type(f) == "string" and not IsSecret(f) then return f end
 end
 
-SLASH_GRUDGE1 = "/grudge"
-SLASH_GRUDGE2 = "/bh"
-SlashCmdList.GRUDGE = function(input)
+SLASH_WRATH1 = "/wrath"
+SLASH_WRATH2 = "/bh"
+SlashCmdList.WRATH = function(input)
     local cmd, rest = Trim(input):match("^(%S*)%s*(.-)$")
     cmd = cmd:lower()
     if cmd == "debug" then
@@ -230,6 +230,6 @@ SlashCmdList.GRUDGE = function(input)
 end
 
 -- key binding names (Bindings.xml)
-BINDING_HEADER_GRUDGE = "Grudge"
-BINDING_NAME_GRUDGE_ADD = "Add target to hit list"
-BINDING_NAME_GRUDGE_TOGGLE = "Show or hide the window"
+BINDING_HEADER_WRATH = "Wrath"
+BINDING_NAME_WRATH_ADD = "Add target to hit list"
+BINDING_NAME_WRATH_TOGGLE = "Show or hide the window"

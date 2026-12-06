@@ -1,4 +1,4 @@
--- Data.lua: this character's records. Who is on the grudge list, and for every enemy player you have fought: kills,
+-- Data.lua: this character's records. Who is on the hit list, and for every enemy player you have fought: kills,
 -- deaths, damage, last seen. Plus the totals, tallies and the log the Stats tab is built from.
 local ADDON_NAME, N = ...
 
@@ -22,14 +22,14 @@ local TOTALS = { "kills", "kb", "deaths", "likely", "streak", "best", "rev", "ds
 
 -- This character's record store, made on first use. nil until the game says which character this is.
 function N.Store()
-    if not (N.db and GrudgeDB) then return nil end
+    if not (N.db and WrathDB) then return nil end
     if cache then return cache end
     local key = N.MyKey()
     if not key then return nil end
-    local c = GrudgeDB.chars[key]
+    local c = WrathDB.chars[key]
     if not c then
         c = { players = {}, log = {}, totals = {} }
-        GrudgeDB.chars[key] = c
+        WrathDB.chars[key] = c
     end
     c.players = c.players or {}
     c.log = c.log or {}
@@ -364,7 +364,7 @@ end
 
 function N.ClearAll()
     local key = N.MyKey()
-    if key and GrudgeDB then GrudgeDB.chars[key] = nil end
+    if key and WrathDB then WrathDB.chars[key] = nil end
     N.ResetStoreCache()
     N.Store()
     N.ResetMerge()

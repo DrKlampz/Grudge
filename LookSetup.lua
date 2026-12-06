@@ -18,7 +18,7 @@ local function Options()
             L.Choice("Banner stays for", db, "bannerSeconds", { { 3, "3 seconds" }, { 5, "5 seconds" }, { 8, "8 seconds" }, { 12, "12 seconds" } }),
             L.Koff("Lock the banner in place", db, "bannerLock"),
             L.Button("Test alert", function() if N.Alert then N.Alert.Test() end end, 120),
-            L.Note("Grudge watches your target, mouseover, focus and the enemy nameplates, so it sees whatever you can see. Turn on nameplates for enemies (default key V) for the widest view. Drag the banner to move it; right-click it to dismiss."),
+            L.Note("Wrath watches your target, mouseover, focus and the enemy nameplates, so it sees whatever you can see. Turn on nameplates for enemies (default key V) for the widest view. Drag the banner to move it; right-click it to dismiss."),
         } },
         { id = "track", title = "Kills and deaths", open = true, rows = {
             L.Kon("Record the players you kill", db, "trackKills"),
@@ -27,26 +27,26 @@ local function Options()
             L.Choice("Put a player on the hit list after they have killed me", db, "autoAddDeaths", { { 0, "Never" }, { 1, "1 time" }, { 2, "2 times" }, { 3, "3 times" }, { 5, "5 times" } }),
             L.Kon("Say so when I kill someone who killed me before", db, "revengeMsg"),
             L.Choice("Events kept in the log", db, "keepLog", { { 50, "50" }, { 100, "100" }, { 250, "250" }, { 500, "500" } }),
-            L.Note("The game hides some combat details from add-ons, so Grudge uses the combat log, the honorable-kill messages and what it can see. When it cannot be sure who killed you, the log marks that death as \"likely\"."),
+            L.Note("The game hides some combat details from add-ons, so Wrath uses the combat log, the honorable-kill messages and what it can see. When it cannot be sure who killed you, the log marks that death as \"likely\"."),
         } },
         { id = "display", title = "Display", rows = {
             L.Koff("Show the minimap button", mmdb, "show", function() if N.UI and N.UI.UpdateMinimap then N.UI.UpdateMinimap() end end),
-            L.Kon("Add a Grudge section to the tooltip of players on your list", db, "tooltip"),
+            L.Kon("Add a Wrath section to the tooltip of players on your list", db, "tooltip"),
         } },
         { id = "data", title = "This character's records", rows = {
-            L.Button("Reset kills and deaths", function() StaticPopup_Show("GRUDGE_RESET_STATS") end, 170),
-            L.Button("Clear everything", function() StaticPopup_Show("GRUDGE_RESET_ALL") end, 170),
+            L.Button("Reset kills and deaths", function() StaticPopup_Show("WRATH_RESET_STATS") end, 170),
+            L.Button("Clear everything", function() StaticPopup_Show("WRATH_RESET_ALL") end, 170),
             L.Note("Records are kept for each character separately. Resetting here only affects the character you are logged in as."),
         } },
     } }
 end
 
-StaticPopupDialogs["GRUDGE_RESET_STATS"] = {
+StaticPopupDialogs["WRATH_RESET_STATS"] = {
     text = "Reset every kill and death count for this character? The hit list stays.",
     button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
     OnAccept = function() if N.ClearStats then N.ClearStats() end N.Print("Kills and deaths reset.") end,
 }
-StaticPopupDialogs["GRUDGE_RESET_ALL"] = {
+StaticPopupDialogs["WRATH_RESET_ALL"] = {
     text = "Clear this character's hit list, kills, deaths and log?",
     button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
     OnAccept = function() if N.ClearAll then N.ClearAll() end N.Print("Everything cleared for this character.") end,
@@ -54,11 +54,11 @@ StaticPopupDialogs["GRUDGE_RESET_ALL"] = {
 
 N.WinLook.Setup({
     options = Options,
-    title = "Grudge",
-    media = "Interface\\AddOns\\Grudge\\Media\\",
-    db = function() return GrudgeDB end,
+    title = "Wrath",
+    media = "Interface\\AddOns\\Wrath\\Media\\",
+    db = function() return WrathDB end,
     windows = {
-        { id = "main", name = "Main window", global = "GrudgeFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
-        { id = "banner", name = "Alert banner", global = "GrudgeBanner", strip = "backdrop", noScale = true },
+        { id = "main", name = "Main window", global = "WrathFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
+        { id = "banner", name = "Alert banner", global = "WrathBanner", strip = "backdrop", noScale = true },
     },
 })

@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: |cffd9534fWrath|r
+## Notes: Keep a hit list of enemy-faction players, get warned when one shows up, and see who kills you most and who you kill most, with detailed kill, death, damage and healing stats.
+## Author: David
+## Version: @project-version@
+## Category: PvP
+## IconTexture: Interface\AddOns\Wrath\Media\Icon
+## AddonCompartmentFunc: Wrath_OnAddonCompartmentClick
+## SavedVariables: WrathDB
+## X-Curse-Project-ID: 1856306
+## X-License: MIT
+
+IssueLog.lua
+Core.lua
+Data.lua
+Stats.lua
+Look.lua
+LookSetup.lua
+Track.lua
+Alert.lua
+UI.lua

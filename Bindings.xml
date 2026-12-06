@@ -1,4 +1,4 @@
 <Bindings>
-    <Binding name="GRUDGE_ADD" header="GRUDGE" category="ADDONS">Grudge_AddTarget()</Binding>
-    <Binding name="GRUDGE_TOGGLE" category="ADDONS">Grudge_Toggle()</Binding>
+    <Binding name="WRATH_ADD" header="WRATH" category="ADDONS">Wrath_AddTarget()</Binding>
+    <Binding name="WRATH_TOGGLE" category="ADDONS">Wrath_Toggle()</Binding>
 </Bindings>

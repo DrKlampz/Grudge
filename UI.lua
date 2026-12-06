@@ -1,4 +1,4 @@
--- Grudge window: Hit list, Nemesis (who kills you most), Prey (who you kill most) and Log. Plain frames, no libraries.
+-- Wrath window: Hit list, Nemesis (who kills you most), Prey (who you kill most) and Log. Plain frames, no libraries.
 local ADDON_NAME, N = ...
 local UI = {}
 N.UI = UI
@@ -191,11 +191,11 @@ function UI.AddTarget()
         N.Print(isNew and ("%s added to your hit list."):format(N.Short(full)) or ("%s is already on your hit list."):format(N.Short(full)))
     end
 end
-function Grudge_AddTarget() UI.AddTarget() end
+function Wrath_AddTarget() UI.AddTarget() end
 
 local function Build()
     if frame then return end
-    frame = N.WinLook.NewWindow("GrudgeFrame")
+    frame = N.WinLook.NewWindow("WrathFrame")
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:SetSize(560, 500)
@@ -207,8 +207,8 @@ local function Build()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:SetClampedToScreen(true)
-    if frame.TitleText then frame.TitleText:SetText("|cffd9534fGrudge|r") end
-    if UISpecialFrames then table.insert(UISpecialFrames, "GrudgeFrame") end
+    if frame.TitleText then frame.TitleText:SetText("|cffd9534fWrath|r") end
+    if UISpecialFrames then table.insert(UISpecialFrames, "WrathFrame") end
 
     frame.tabs = {}
     local prev
@@ -226,7 +226,7 @@ local function Build()
     frame.sub:SetPoint("TOPLEFT", 18, -84)
     frame.sub:SetWidth(520) frame.sub:SetJustifyH("LEFT")
 
-    frame.scroll = CreateFrame("ScrollFrame", "GrudgeScroll", frame, "FauxScrollFrameTemplate")
+    frame.scroll = CreateFrame("ScrollFrame", "WrathScroll", frame, "FauxScrollFrameTemplate")
     frame.scroll:SetPoint("TOPLEFT", 14, -106)
     frame.scroll:SetSize(500, ROWS * ROW_H)
     frame.scroll:SetScript("OnVerticalScroll", function(self, offset) FauxScrollFrame_OnVerticalScroll(self, offset, ROW_H, Fill) end)
@@ -401,7 +401,7 @@ local function UnitTip(tt)
     local p = N.Get(full)
     if not p or not (p.list or (p.k or 0) + (p.d or 0) + (p.dg or 0) > 0) then return end
     tt:AddLine(" ")
-    tt:AddLine("|cffd9534fGrudge|r")
+    tt:AddLine("|cffd9534fWrath|r")
     N.FillTip(tt, p)
     tt:Show()
 end
@@ -410,13 +410,13 @@ N.AddHook("loaded", function()
     if _G.TooltipDataProcessor and _G.TooltipDataProcessor.AddTooltipPostCall and _G.Enum and _G.Enum.TooltipDataType then
         done = pcall(_G.TooltipDataProcessor.AddTooltipPostCall, _G.Enum.TooltipDataType.Unit, function(tt)
             local ok, err = pcall(UnitTip, tt)
-            if not ok then N.ReportError("Grudge (tooltip)", err) end
+            if not ok then N.ReportError("Wrath (tooltip)", err) end
         end)
     end
     if not done and GameTooltip and GameTooltip.HookScript then
         pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", function(tt)
             local ok, err = pcall(UnitTip, tt)
-            if not ok then N.ReportError("Grudge (tooltip)", err) end
+            if not ok then N.ReportError("Wrath (tooltip)", err) end
         end)
     end
 end)
@@ -442,7 +442,7 @@ local function DragUpdate()
 end
 local function MakeMinimap()
     if btn or not Minimap or not N.db.minimap.show then return end
-    btn = CreateFrame("Button", "GrudgeMinimapButton", Minimap)
+    btn = CreateFrame("Button", "WrathMinimapButton", Minimap)
     btn:SetSize(31, 31)
     btn:SetFrameStrata("HIGH")
     btn:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
@@ -453,7 +453,7 @@ local function MakeMinimap()
     bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
     local icon = btn:CreateTexture(nil, "ARTWORK")
     icon:SetSize(20, 20) icon:SetPoint("CENTER")
-    icon:SetTexture("Interface\\AddOns\\Grudge\\Media\\Icon")
+    icon:SetTexture("Interface\\AddOns\\Wrath\\Media\\Icon")
     icon:SetTexCoord(0.05, 0.95, 0.05, 0.95)
     local border = btn:CreateTexture(nil, "OVERLAY")
     border:SetSize(52, 52) border:SetPoint("TOPLEFT")
@@ -477,7 +477,7 @@ local function MakeMinimap()
         local s = N.Store()
         local n = 0
         if s then for _, p in pairs(s.players) do if p.list then n = n + 1 end end end
-        GameTooltip:AddLine("|cffd9534fGrudge|r  " .. n .. " on the hit list")
+        GameTooltip:AddLine("|cffd9534fWrath|r  " .. n .. " on the hit list")
         local nem = N.Nemesis()
         if nem then GameTooltip:AddLine(("Archnemesis: %s (%d)"):format(N.Short(N.FullOf(nem)), N.Deaths(nem)), 1, 0.5, 0.45) end
         GameTooltip:AddLine("Left-click: window", 0.9, 0.9, 0.9)
@@ -500,5 +500,5 @@ function UI.UpdateMinimap()
 end
 N.AddHook("loaded", function() N.On("PLAYER_LOGIN", MakeMinimap) end)
 
-function Grudge_OnAddonCompartmentClick() UI.Toggle() end
-function Grudge_Toggle() UI.Toggle() end
+function Wrath_OnAddonCompartmentClick() UI.Toggle() end
+function Wrath_Toggle() UI.Toggle() end

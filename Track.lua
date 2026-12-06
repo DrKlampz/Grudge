@@ -338,7 +338,7 @@ N.AddHook("loaded", function()
         if acc < (fighting and 0.5 or 2) then return end
         acc = 0
         local ok, err = pcall(Sweep)
-        if not ok then N.ReportError("Grudge (sweep)", err) end
+        if not ok then N.ReportError("Wrath (sweep)", err) end
     end)
 end)
 

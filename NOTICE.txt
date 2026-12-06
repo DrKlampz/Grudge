@@ -1,3 +1,3 @@
-Grudge - credits and sources
+Wrath - credits and sources
 
-Everything in Grudge is MIT licensed (see LICENSE). It carries no third-party data.
+Everything in Wrath is MIT licensed (see LICENSE). It carries no third-party data.
