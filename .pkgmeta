@@ -1,0 +1,4 @@
+package-as: Bountyhound
+
+ignore:
+  - README.md

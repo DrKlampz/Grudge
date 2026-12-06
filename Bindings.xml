@@ -1,0 +1,4 @@
+<Bindings>
+    <Binding name="BOUNTYHOUND_ADD" header="BOUNTYHOUND" category="ADDONS">Bountyhound_AddTarget()</Binding>
+    <Binding name="BOUNTYHOUND_TOGGLE" category="ADDONS">Bountyhound_Toggle()</Binding>
+</Bindings>

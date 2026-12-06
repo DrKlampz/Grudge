@@ -1,0 +1,64 @@
+local ADDON_NAME, N = ...
+-- Window customization (see Look.lua). Opens from the minimap button (Alt-click) or the window's Options button.
+if not N.WinLook then return end
+local function Options()
+    local L = N.WinLook
+    local db = function() return N.db end
+    local function ui() if N.UI then N.UI.Refresh() end end
+    local mmdb = function() return N.db.minimap end
+    return { sections = {
+        { id = "alert", title = "Alerts", open = true, rows = {
+            L.Kon("Warn me when a hit-list player comes into view", db, "alerts"),
+            L.Kon("Show a banner on screen", db, "alertBanner"),
+            L.Kon("Play a sound", db, "alertSound"),
+            L.Koff("Only play the sound for High priority players", db, "soundHighOnly"),
+            L.Kon("Print a line in chat", db, "alertChat"),
+            L.Choice("Warn about the same player again after", db, "alertCooldown", { { 30, "30 seconds" }, { 90, "90 seconds" }, { 180, "3 minutes" }, { 600, "10 minutes" } }),
+            L.Koff("Also warn inside battlegrounds and arenas", db, "alertInPvP"),
+            L.Choice("Banner stays for", db, "bannerSeconds", { { 3, "3 seconds" }, { 5, "5 seconds" }, { 8, "8 seconds" }, { 12, "12 seconds" } }),
+            L.Koff("Lock the banner in place", db, "bannerLock"),
+            L.Button("Test alert", function() if N.Alert then N.Alert.Test() end end, 120),
+            L.Note("Bountyhound watches your target, mouseover, focus and the enemy nameplates, so it sees whatever you can see. Turn on nameplates for enemies (default key V) for the widest view. Drag the banner to move it; right-click it to dismiss."),
+        } },
+        { id = "track", title = "Kills and deaths", open = true, rows = {
+            L.Kon("Record the players you kill", db, "trackKills"),
+            L.Kon("Record the players who kill you", db, "trackDeaths"),
+            L.Kon("Count deaths where the game did not name the killer, but one enemy was clearly on you", db, "countLikely", ui),
+            L.Choice("Put a player on the hit list after they have killed me", db, "autoAddDeaths", { { 0, "Never" }, { 1, "1 time" }, { 2, "2 times" }, { 3, "3 times" }, { 5, "5 times" } }),
+            L.Kon("Say so when I kill someone who killed me before", db, "revengeMsg"),
+            L.Choice("Events kept in the log", db, "keepLog", { { 50, "50" }, { 100, "100" }, { 250, "250" }, { 500, "500" } }),
+            L.Note("The game hides some combat details from add-ons, so Bountyhound uses the combat log, the honorable-kill messages and what it can see. When it cannot be sure who killed you, the log marks that death as \"likely\"."),
+        } },
+        { id = "display", title = "Display", rows = {
+            L.Koff("Show the minimap button", mmdb, "show", function() if N.UI and N.UI.UpdateMinimap then N.UI.UpdateMinimap() end end),
+            L.Kon("Add a Bountyhound section to the tooltip of players on your list", db, "tooltip"),
+        } },
+        { id = "data", title = "This character's records", rows = {
+            L.Button("Reset kills and deaths", function() StaticPopup_Show("BOUNTYHOUND_RESET_STATS") end, 170),
+            L.Button("Clear everything", function() StaticPopup_Show("BOUNTYHOUND_RESET_ALL") end, 170),
+            L.Note("Records are kept for each character separately. Resetting here only affects the character you are logged in as."),
+        } },
+    } }
+end
+
+StaticPopupDialogs["BOUNTYHOUND_RESET_STATS"] = {
+    text = "Reset every kill and death count for this character? The hit list stays.",
+    button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+    OnAccept = function() if N.ClearStats then N.ClearStats() end N.Print("Kills and deaths reset.") end,
+}
+StaticPopupDialogs["BOUNTYHOUND_RESET_ALL"] = {
+    text = "Clear this character's hit list, kills, deaths and log?",
+    button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+    OnAccept = function() if N.ClearAll then N.ClearAll() end N.Print("Everything cleared for this character.") end,
+}
+
+N.WinLook.Setup({
+    options = Options,
+    title = "Bountyhound",
+    media = "Interface\\AddOns\\Bountyhound\\Media\\",
+    db = function() return BountyhoundDB end,
+    windows = {
+        { id = "main", name = "Main window", global = "BountyhoundFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
+        { id = "banner", name = "Alert banner", global = "BountyhoundBanner", strip = "backdrop", noScale = true },
+    },
+})
