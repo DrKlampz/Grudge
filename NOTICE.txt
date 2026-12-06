@@ -1,3 +1,3 @@
-Bountyhound - credits and sources
+Grudge - credits and sources
 
-Everything in Bountyhound is MIT licensed (see LICENSE). It carries no third-party data.
+Everything in Grudge is MIT licensed (see LICENSE). It carries no third-party data.

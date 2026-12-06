@@ -11,7 +11,7 @@ local last = {}        -- key -> GetTime() of the last alert for that player
 local banner
 local function Build()
     if banner then return end
-    banner = CreateFrame("Frame", "BountyhoundBanner", UIParent, "BackdropTemplate")
+    banner = CreateFrame("Frame", "GrudgeBanner", UIParent, "BackdropTemplate")
     banner:SetSize(420, 78)
     banner:SetFrameStrata("FULLSCREEN_DIALOG")
     banner:SetClampedToScreen(true)

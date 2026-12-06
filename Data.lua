@@ -1,31 +1,46 @@
--- Data.lua: this character's records. Who is on the hit list, and for every enemy player you have fought: kills, deaths, last seen.
+-- Data.lua: this character's records. Who is on the grudge list, and for every enemy player you have fought: kills,
+-- deaths, damage, last seen. Plus the totals, tallies and the log the Stats tab is built from.
 local ADDON_NAME, N = ...
 
-local MAX_UNLISTED = 800     -- most enemy players remembered that are not on the hit list (oldest quiet ones are dropped)
+local MAX_UNLISTED = 800     -- most enemy players remembered that are not on the list (oldest quiet ones are dropped)
+local MAX_FRIENDS = 300      -- most healing partners remembered
 
 function N.MyKey()
-    local n = UnitName and UnitName("player")
-    local r = N.MyRealm and N.MyRealm()
-    if type(n) ~= "string" or N.IsSecret(n) or n == "" then return nil end
-    return n .. "-" .. (r or "?")
+    local first, second
+    if UnitName then first, second = UnitName("player") end
+    local name = N.JoinName(first, second)
+    local realm = N.MyRealm()
+    if not (name and realm) then return nil end      -- the game has not said who or where yet; try again later
+    return name .. "-" .. realm
 end
 
--- This character's record store, made on first use.
+local cache
+function N.ResetStoreCache() cache = nil end
+
+local TOTALS = { "kills", "kb", "deaths", "likely", "streak", "best", "rev", "dstreak", "worst", "giant", "bully", "ganked",
+    "dmgDone", "dmgTaken", "healDone", "healTaken" }
+
+-- This character's record store, made on first use. nil until the game says which character this is.
 function N.Store()
-    if not (N.db and BountyhoundDB) then return nil end
+    if not (N.db and GrudgeDB) then return nil end
+    if cache then return cache end
     local key = N.MyKey()
     if not key then return nil end
-    local c = BountyhoundDB.chars[key]
+    local c = GrudgeDB.chars[key]
     if not c then
         c = { players = {}, log = {}, totals = {} }
-        BountyhoundDB.chars[key] = c
+        GrudgeDB.chars[key] = c
     end
     c.players = c.players or {}
     c.log = c.log or {}
-    local t = c.totals or {}
-    c.totals = t
-    t.kills, t.kb, t.deaths, t.likely, t.streak, t.best, t.rev = t.kills or 0, t.kb or 0, t.deaths or 0, t.likely or 0, t.streak or 0, t.best or 0, t.rev or 0
+    c.friends = c.friends or {}
+    c.days = c.days or {}
+    c.byClassK, c.byClassD = c.byClassK or {}, c.byClassD or {}
+    c.byZoneK, c.byZoneD = c.byZoneK or {}, c.byZoneD or {}
+    c.totals = c.totals or {}
+    for _, f in ipairs(TOTALS) do c.totals[f] = c.totals[f] or 0 end
     c.realm = N.MyRealm()
+    cache = c
     return c
 end
 
@@ -74,6 +89,7 @@ function N.Learn(p, info)
     if info.level then p.level = info.level end
     if info.guild ~= nil then p.guild = info.guild ~= "" and info.guild or nil end
     if info.race then p.race = info.race end
+    if info.name and info.name ~= p.name and info.name:lower() == (p.name or ""):lower() then p.name = info.name end
 end
 
 function N.ListAdd(full, info)
@@ -93,7 +109,7 @@ function N.ListRemove(full)
     p.list = nil
     p.auto = nil
     -- a player with no history at all is forgotten
-    if (p.k or 0) + (p.d or 0) + (p.dg or 0) == 0 then
+    if (p.k or 0) + (p.d or 0) + (p.dg or 0) + (p.dd or 0) + (p.dt or 0) == 0 then
         local s = N.Store()
         s.players[N.Key(full)] = nil
     end
@@ -141,17 +157,11 @@ function N.Ranked(score, listedOnly)
     return out
 end
 
-function N.Nemesis()
-    local list = N.Ranked(N.Deaths)
-    return list[1]
-end
-function N.Prey()
-    local list = N.Ranked(function(p) return p.k or 0 end)
-    return list[1]
-end
+function N.Nemesis() return N.Ranked(N.Deaths)[1] end
+function N.Prey() return N.Ranked(function(p) return p.k or 0 end)[1] end
 
 ---------------------------------------------------------------------------
--- The log
+-- The log and the day counters
 ---------------------------------------------------------------------------
 local function LogAdd(entry)
     local s = N.Store()
@@ -161,6 +171,30 @@ local function LogAdd(entry)
     table.insert(s.log, 1, entry)
     local keep = (N.db and N.db.keepLog) or 100
     while #s.log > keep do table.remove(s.log) end
+end
+
+local function Bump(tbl, key)
+    if key == nil or key == "" then return end
+    tbl[key] = (tbl[key] or 0) + 1
+end
+
+local function DayBump(s, field)
+    local d = date("%Y-%m-%d")
+    local day = s.days[d]
+    if not day then
+        day = { k = 0, d = 0 }
+        s.days[d] = day
+        local keys = {}
+        for k in pairs(s.days) do keys[#keys + 1] = k end
+        table.sort(keys)
+        while #keys > 30 do s.days[table.remove(keys, 1)] = nil end
+    end
+    day[field] = day[field] + 1
+end
+
+local function MyLevel()
+    local l = UnitLevel and UnitLevel("player")
+    if type(l) == "number" and not N.IsSecret(l) then return l end
 end
 
 ---------------------------------------------------------------------------
@@ -198,20 +232,28 @@ function N.RecordKill(full, how, info)
     if how == "blow" then p.kb = (p.kb or 0) + 1 totals.kb = totals.kb + 1 end
     totals.streak = totals.streak + 1
     if totals.streak > totals.best then totals.best = totals.streak end
+    totals.dstreak = 0
     p.last, p.lastKill, p.zone = time(), time(), N.Zone()
-    if revenge then
-        totals.rev = totals.rev + 1
-        entry.revenge = true
+    if revenge then totals.rev = totals.rev + 1 entry.revenge = true end
+    local me, lvl = MyLevel(), p.level
+    if me and lvl and lvl > 0 then
+        if lvl - me >= 3 then totals.giant = totals.giant + 1 entry.giant = true end
+        if me - lvl >= 10 then totals.bully = totals.bully + 1 entry.bully = true end
+        if not s.topVictim or lvl > s.topVictim.level then s.topVictim = { level = lvl, who = full } end
     end
+    Bump(s.byClassK, p.class)
+    Bump(s.byZoneK, N.Zone())
+    DayBump(s, "k")
     LogAdd(entry)
     N.Fire("recorded", "kill", p, entry)
 end
 
 ---------------------------------------------------------------------------
--- Deaths. sure: the combat log named the killer. Otherwise the player was only the one clearly on you ("likely").
+-- Deaths. sure: an enemy player was seen hitting you. Otherwise the player was only the one clearly on you ("likely").
+-- attackers: how many different enemy players hit you shortly before you died.
 ---------------------------------------------------------------------------
 local lastDeath = -100
-function N.RecordDeath(full, sure, info)
+function N.RecordDeath(full, sure, info, attackers)
     if not (N.db and N.db.trackDeaths) then return end
     local s = N.Store()
     if not (s and full) then return end
@@ -225,16 +267,79 @@ function N.RecordDeath(full, sure, info)
     totals.deaths = totals.deaths + 1
     if sure then p.d = (p.d or 0) + 1 else p.dg = (p.dg or 0) + 1 totals.likely = totals.likely + 1 end
     totals.streak = 0
+    totals.dstreak = totals.dstreak + 1
+    if totals.dstreak > totals.worst then totals.worst = totals.dstreak end
     p.last, p.lastDeath, p.zone = time(), time(), N.Zone()
     local entry = { kind = "death", who = full, sure = sure and true or nil }
+    if attackers and attackers >= 2 then entry.n = attackers end
+    if attackers and attackers >= 3 then totals.ganked = totals.ganked + 1 entry.ganked = true end
+    Bump(s.byClassD, p.class)
+    Bump(s.byZoneD, N.Zone())
+    DayBump(s, "d")
     LogAdd(entry)
     local limit = N.db.autoAddDeaths or 0
     if limit > 0 and not p.list and N.Deaths(p) >= limit then
         p.list, p.added, p.auto = true, time(), true
-        N.Print(("%s has killed you %d times and is now on your hit list."):format(N.Short(full), N.Deaths(p)))
+        N.Print(("%s has killed you %d times and is now on your list."):format(N.Short(full), N.Deaths(p)))
         N.Fire("listChanged", p, true)
     end
     N.Fire("recorded", "death", p, entry)
+end
+
+---------------------------------------------------------------------------
+-- Damage and healing, read from the combat chat lines
+---------------------------------------------------------------------------
+local function Big(s, field, amount, spell, who)
+    local b = s[field]
+    if not b or amount > b.amount then s[field] = { amount = amount, spell = spell, who = who, t = time() } end
+end
+
+-- dir "done": you hurt enemy player `full`; "taken": enemy player `full` hurt you
+function N.RecordDamage(full, amount, spell, dir)
+    if type(amount) ~= "number" or amount <= 0 then return end
+    local s = N.Store()
+    if not (s and full) then return end
+    local p = N.Player(full)
+    if not p then return end
+    if dir == "done" then
+        p.dd = (p.dd or 0) + amount
+        s.totals.dmgDone = s.totals.dmgDone + amount
+        Big(s, "bigDone", amount, spell, full)
+    else
+        p.dt = (p.dt or 0) + amount
+        s.totals.dmgTaken = s.totals.dmgTaken + amount
+        Big(s, "bigTaken", amount, spell, full)
+    end
+    p.last = time()
+end
+
+-- dir "done": you healed `full`; "taken": `full` healed you
+function N.RecordHeal(full, amount, spell, dir)
+    if type(amount) ~= "number" or amount <= 0 then return end
+    local s = N.Store()
+    if not (s and full) then return end
+    local k = N.Key(full)
+    local f = s.friends[k]
+    if not f then
+        local name, realm = full:match("^([^%-]+)%-(.+)$")
+        f = { name = name or full, realm = realm, to = 0, by = 0 }
+        s.friends[k] = f
+        local n, list = 0, {}
+        for key, v in pairs(s.friends) do n = n + 1 list[#list + 1] = { key = key, w = v.to + v.by } end
+        if n > MAX_FRIENDS then
+            table.sort(list, function(a, b) return a.w < b.w end)
+            for i = 1, n - MAX_FRIENDS do s.friends[list[i].key] = nil end
+        end
+    end
+    if dir == "done" then
+        f.to = f.to + amount
+        s.totals.healDone = s.totals.healDone + amount
+        Big(s, "bigHealDone", amount, spell, full)
+    else
+        f.by = f.by + amount
+        s.totals.healTaken = s.totals.healTaken + amount
+        Big(s, "bigHealTaken", amount, spell, full)
+    end
 end
 
 -- the first death of a session needs no merge window; this lets a test start fresh
@@ -243,9 +348,15 @@ function N.ResetMerge() recentKill = {} lastDeath = -100 end
 function N.ClearStats()
     local s = N.Store()
     if not s then return end
-    for _, p in pairs(s.players) do p.k, p.kb, p.d, p.dg = 0, 0, 0, 0 p.lastKill, p.lastDeath = nil, nil end
-    s.log = {}
+    for _, p in pairs(s.players) do
+        p.k, p.kb, p.d, p.dg, p.dd, p.dt = 0, 0, 0, 0, nil, nil
+        p.lastKill, p.lastDeath = nil, nil
+    end
+    s.log, s.friends, s.days = {}, {}, {}
+    s.byClassK, s.byClassD, s.byZoneK, s.byZoneD = {}, {}, {}, {}
+    s.topVictim, s.bigDone, s.bigTaken, s.bigHealDone, s.bigHealTaken = nil, nil, nil, nil, nil
     s.totals = {}
+    N.ResetStoreCache()
     N.Store()
     N.ResetMerge()
     N.Fire("recorded")
@@ -253,7 +364,8 @@ end
 
 function N.ClearAll()
     local key = N.MyKey()
-    if key and BountyhoundDB then BountyhoundDB.chars[key] = nil end
+    if key and GrudgeDB then GrudgeDB.chars[key] = nil end
+    N.ResetStoreCache()
     N.Store()
     N.ResetMerge()
     N.Fire("listChanged")

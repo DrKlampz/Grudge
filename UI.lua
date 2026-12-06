@@ -1,4 +1,4 @@
--- Bountyhound window: Hit list, Nemesis (who kills you most), Prey (who you kill most) and Log. Plain frames, no libraries.
+-- Grudge window: Hit list, Nemesis (who kills you most), Prey (who you kill most) and Log. Plain frames, no libraries.
 local ADDON_NAME, N = ...
 local UI = {}
 N.UI = UI
@@ -8,7 +8,7 @@ local tab = "list"
 local sel                -- key of the selected player
 local ROWS = 11
 local ROW_H = 24
-local TABS = { { "list", "Hit list" }, { "nemesis", "Nemesis" }, { "prey", "Prey" }, { "log", "Log" } }
+local TABS = { { "list", "Hit list" }, { "nemesis", "Nemesis" }, { "prey", "Prey" }, { "log", "Log" }, { "stats", "Stats" } }
 
 local function Button(parent, text, w, onClick)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -35,6 +35,8 @@ local function Rows()
         for _, p in ipairs(N.Ranked(N.Deaths)) do data[#data + 1] = p end
     elseif tab == "prey" then
         for _, p in ipairs(N.Ranked(function(p) return p.k or 0 end)) do data[#data + 1] = p end
+    elseif tab == "stats" then
+        for _, e in ipairs(N.StatsLines()) do data[#data + 1] = e end
     else
         for _, e in ipairs(s.log) do data[#data + 1] = e end
     end
@@ -71,6 +73,10 @@ local function Head()
         end
         return "No kills recorded yet.", "Kills you take part in are recorded here."
     end
+    if tab == "stats" then
+        return ("%s kills, %s deaths, kill/death %s."):format(N.Num(t.kills), N.Num(t.deaths), t.deaths == 0 and (t.kills .. " : 0") or ("%.2f"):format(t.kills / t.deaths)),
+            "Hover a line for the top of its list. Damage and healing come from your combat chat lines."
+    end
     return ("%d events kept."):format(#s.log), "Newest first."
 end
 
@@ -83,7 +89,7 @@ local function Fill()
     local offset = FauxScrollFrame_GetOffset(frame.scroll)
     FauxScrollFrame_Update(frame.scroll, #rows, ROWS, ROW_H)
     frame.empty:SetShown(#rows == 0)
-    frame.empty:SetText(tab == "list" and "Nobody yet. Target an enemy player and press Add target, or type a name below."
+    frame.empty:SetText(tab == "stats" and "No records yet." or tab == "list" and "Nobody yet. Target an enemy player and press Add target, or type a name below."
         or tab == "log" and "Nothing yet. Kills and deaths against enemy players show up here."
         or "Nothing yet.")
     for i = 1, ROWS do
@@ -91,13 +97,22 @@ local function Fill()
         if e then
             r:Show()
             r.entry = e
-            if tab == "log" then
+            r.val:SetText("")
+            if tab == "stats" then
+                r.dot:Hide() r.info:SetText("") r.score:SetText("") r.ago:SetText("") r.hl:Hide()
+                if e.head then
+                    r.name:SetText("|cffd9534f" .. e.head .. "|r")
+                else
+                    r.name:SetText("|cffc8c8c8" .. e.label .. "|r")
+                    r.val:SetText(e.value or "")
+                end
+            elseif tab == "log" then
                 r.dot:Hide()
                 local who = N.Short(e.who)
                 if e.kind == "kill" then
                     r.name:SetText(("|cff40ff40Killed|r %s%s"):format(who, e.revenge and "  |cffffd140revenge|r" or ""))
                 else
-                    r.name:SetText(("|cffff5050Killed by|r %s%s"):format(who, e.sure and "" or "  |cff9aa0a8likely|r"))
+                    r.name:SetText(("|cffff5050Killed by|r %s%s%s"):format(who, e.sure and "" or "  |cff9aa0a8likely|r", e.ganked and "  |cffff9060ganked|r" or ""))
                 end
                 r.info:SetText(e.zone or "")
                 r.score:SetText("")
@@ -125,7 +140,7 @@ local function Fill()
     end
     -- the controls under the list
     local p = Selected()
-    local listTab = tab ~= "log"
+    local listTab = tab ~= "log" and tab ~= "stats"
     frame.note:SetShown(listTab)
     frame.noteLabel:SetShown(listTab)
     frame.prio:SetShown(listTab and p ~= nil and p.list == true)
@@ -153,7 +168,7 @@ end
 local function AddName(text)
     text = N.Trim(text)
     if text == "" then return end
-    local full = N.Full(text)
+    local full = N.Typed(text)
     if not full then return end
     local p, isNew = N.ListAdd(full, N.Track and N.Track.InfoByName and N.Track.InfoByName(full) or nil)
     if p then
@@ -176,11 +191,11 @@ function UI.AddTarget()
         N.Print(isNew and ("%s added to your hit list."):format(N.Short(full)) or ("%s is already on your hit list."):format(N.Short(full)))
     end
 end
-function Bountyhound_AddTarget() UI.AddTarget() end
+function Grudge_AddTarget() UI.AddTarget() end
 
 local function Build()
     if frame then return end
-    frame = N.WinLook.NewWindow("BountyhoundFrame")
+    frame = N.WinLook.NewWindow("GrudgeFrame")
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:SetSize(560, 500)
@@ -192,8 +207,8 @@ local function Build()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
     frame:SetClampedToScreen(true)
-    if frame.TitleText then frame.TitleText:SetText("|cffd9534fBountyhound|r") end
-    if UISpecialFrames then table.insert(UISpecialFrames, "BountyhoundFrame") end
+    if frame.TitleText then frame.TitleText:SetText("|cffd9534fGrudge|r") end
+    if UISpecialFrames then table.insert(UISpecialFrames, "GrudgeFrame") end
 
     frame.tabs = {}
     local prev
@@ -211,7 +226,7 @@ local function Build()
     frame.sub:SetPoint("TOPLEFT", 18, -84)
     frame.sub:SetWidth(520) frame.sub:SetJustifyH("LEFT")
 
-    frame.scroll = CreateFrame("ScrollFrame", "BountyhoundScroll", frame, "FauxScrollFrameTemplate")
+    frame.scroll = CreateFrame("ScrollFrame", "GrudgeScroll", frame, "FauxScrollFrameTemplate")
     frame.scroll:SetPoint("TOPLEFT", 14, -106)
     frame.scroll:SetSize(500, ROWS * ROW_H)
     frame.scroll:SetScript("OnVerticalScroll", function(self, offset) FauxScrollFrame_OnVerticalScroll(self, offset, ROW_H, Fill) end)
@@ -233,6 +248,9 @@ local function Build()
         r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         r.name:SetPoint("LEFT", 18, 0)
         r.name:SetWidth(210) r.name:SetJustifyH("LEFT") r.name:SetWordWrap(false)
+        r.val = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.val:SetPoint("LEFT", 230, 0)
+        r.val:SetWidth(265) r.val:SetJustifyH("LEFT") r.val:SetWordWrap(false)
         r.info = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
         r.info:SetPoint("LEFT", r.name, "RIGHT", 4, 0)
         r.info:SetWidth(120) r.info:SetJustifyH("LEFT") r.info:SetWordWrap(false)
@@ -244,7 +262,7 @@ local function Build()
         r.ago:SetWidth(70) r.ago:SetJustifyH("RIGHT")
         r:SetScript("OnClick", function(self, b)
             local e = self.entry
-            if not e or tab == "log" then return end
+            if not e or tab == "log" or tab == "stats" then return end
             local full = N.FullOf(e)
             if b == "RightButton" then
                 if e.list then
@@ -263,12 +281,20 @@ local function Build()
             local e = self.entry
             if not e then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if tab == "log" then
+            if tab == "stats" then
+                if not e.tip then GameTooltip:Hide() return end
+                GameTooltip:AddLine(e.label)
+                for _, l in ipairs(e.tip) do GameTooltip:AddLine(l, 0.85, 0.85, 0.85) end
+            elseif tab == "log" then
                 GameTooltip:AddLine(e.kind == "kill" and "Kill" or "Death")
                 GameTooltip:AddLine(N.Short(e.who), 1, 1, 1)
                 if e.zone and e.zone ~= "" then GameTooltip:AddLine(e.zone, 0.7, 0.7, 0.7) end
                 GameTooltip:AddLine(date("%b %d %H:%M", e.t or 0), 0.6, 0.6, 0.6)
                 if e.kind == "kill" and e.blow then GameTooltip:AddLine("Killing blow", 0.4, 1, 0.4) end
+                if e.revenge then GameTooltip:AddLine("Revenge: they had killed you before", 1, 0.82, 0.25) end
+                if e.giant then GameTooltip:AddLine("Giant kill: three or more levels above you", 1, 0.82, 0.25) end
+                if e.bully then GameTooltip:AddLine("Bully kill: ten or more levels below you", 1, 0.82, 0.25) end
+                if e.ganked then GameTooltip:AddLine(("Ganked: %d enemy players were on you"):format(e.n or 3), 1, 0.5, 0.45) end
                 if e.kind == "death" and not e.sure then GameTooltip:AddLine("The game did not name the killer; this enemy was the one on you.", 0.8, 0.8, 0.5, true) end
             else
                 N.FillTip(GameTooltip, e)
@@ -375,7 +401,7 @@ local function UnitTip(tt)
     local p = N.Get(full)
     if not p or not (p.list or (p.k or 0) + (p.d or 0) + (p.dg or 0) > 0) then return end
     tt:AddLine(" ")
-    tt:AddLine("|cffd9534fBountyhound|r")
+    tt:AddLine("|cffd9534fGrudge|r")
     N.FillTip(tt, p)
     tt:Show()
 end
@@ -384,13 +410,13 @@ N.AddHook("loaded", function()
     if _G.TooltipDataProcessor and _G.TooltipDataProcessor.AddTooltipPostCall and _G.Enum and _G.Enum.TooltipDataType then
         done = pcall(_G.TooltipDataProcessor.AddTooltipPostCall, _G.Enum.TooltipDataType.Unit, function(tt)
             local ok, err = pcall(UnitTip, tt)
-            if not ok then N.ReportError("Bountyhound (tooltip)", err) end
+            if not ok then N.ReportError("Grudge (tooltip)", err) end
         end)
     end
     if not done and GameTooltip and GameTooltip.HookScript then
         pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetUnit", function(tt)
             local ok, err = pcall(UnitTip, tt)
-            if not ok then N.ReportError("Bountyhound (tooltip)", err) end
+            if not ok then N.ReportError("Grudge (tooltip)", err) end
         end)
     end
 end)
@@ -416,7 +442,7 @@ local function DragUpdate()
 end
 local function MakeMinimap()
     if btn or not Minimap or not N.db.minimap.show then return end
-    btn = CreateFrame("Button", "BountyhoundMinimapButton", Minimap)
+    btn = CreateFrame("Button", "GrudgeMinimapButton", Minimap)
     btn:SetSize(31, 31)
     btn:SetFrameStrata("HIGH")
     btn:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 8)
@@ -451,7 +477,7 @@ local function MakeMinimap()
         local s = N.Store()
         local n = 0
         if s then for _, p in pairs(s.players) do if p.list then n = n + 1 end end end
-        GameTooltip:AddLine("|cffd9534fBountyhound|r  " .. n .. " on the hit list")
+        GameTooltip:AddLine("|cffd9534fGrudge|r  " .. n .. " on the hit list")
         local nem = N.Nemesis()
         if nem then GameTooltip:AddLine(("Archnemesis: %s (%d)"):format(N.Short(N.FullOf(nem)), N.Deaths(nem)), 1, 0.5, 0.45) end
         GameTooltip:AddLine("Left-click: window", 0.9, 0.9, 0.9)
@@ -474,5 +500,5 @@ function UI.UpdateMinimap()
 end
 N.AddHook("loaded", function() N.On("PLAYER_LOGIN", MakeMinimap) end)
 
-function Bountyhound_OnAddonCompartmentClick() UI.Toggle() end
-function Bountyhound_Toggle() UI.Toggle() end
+function Grudge_OnAddonCompartmentClick() UI.Toggle() end
+function Grudge_Toggle() UI.Toggle() end

@@ -1,4 +1,4 @@
--- Bountyhound: a hit list for enemy-faction players, with kill and death records.
+-- Grudge: a hit list for enemy-faction players, with kill and death records.
 -- Core.lua holds settings, shared helpers, name handling, events and the slash command.
 local ADDON_NAME, N = ...
 N.name = ADDON_NAME
@@ -9,7 +9,7 @@ local function Trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "
 N.Trim = Trim
 
 -- Settings are shared by every character on the account. The records (who is on the hit list, kills, deaths) are not:
--- each character keeps its own under BountyhoundDB.chars[<name>-<realm>].
+-- each character keeps its own under GrudgeDB.chars[<name>-<realm>].
 N.DEFAULTS = {
     minimap = { show = true, angle = 200 },
     alerts = true,            -- warn when a hit-list player comes into view
@@ -44,12 +44,12 @@ local function Merge(dst, src)
     return dst
 end
 
-function N.Print(msg) print("|cffd9534fBountyhound:|r " .. tostring(msg)) end
+function N.Print(msg) print("|cffd9534fGrudge:|r " .. tostring(msg)) end
 local Print = N.Print
 
 function N.Debug(msg)
     if not (N.db and N.db.debug) then return end
-    print("|cff888888Bountyhound debug:|r " .. tostring(msg))
+    print("|cff888888Grudge debug:|r " .. tostring(msg))
 end
 
 local reported = {}
@@ -70,7 +70,7 @@ function N.AddHook(name, fn) hooks[name] = hooks[name] or {}; table.insert(hooks
 function N.Fire(name, ...)
     for _, fn in ipairs(hooks[name] or {}) do
         local ok, err = pcall(fn, ...)
-        if not ok then N.ReportError("Bountyhound (" .. name .. ")", err) end
+        if not ok then N.ReportError("Grudge (" .. name .. ")", err) end
     end
 end
 local frame = CreateFrame("Frame")
@@ -82,15 +82,15 @@ end
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         if (...) ~= ADDON_NAME then return end
-        BountyhoundDB = BountyhoundDB or {}
-        N.db = Merge(BountyhoundDB, N.DEFAULTS)
-        BountyhoundDB.chars = BountyhoundDB.chars or {}
+        GrudgeDB = GrudgeDB or {}
+        N.db = Merge(GrudgeDB, N.DEFAULTS)
+        GrudgeDB.chars = GrudgeDB.chars or {}
         N.Fire("loaded")
         return
     end
     for _, fn in ipairs(handlers[event] or {}) do
         local ok, err = pcall(fn, event, ...)
-        if not ok then N.ReportError("Bountyhound (" .. event .. ")", err) end
+        if not ok then N.ReportError("Grudge (" .. event .. ")", err) end
     end
 end)
 frame:RegisterEvent("ADDON_LOADED")
@@ -98,22 +98,30 @@ frame:RegisterEvent("ADDON_LOADED")
 ---------------------------------------------------------------------------
 -- Names. Every player is kept as Name-Realm, so two players with one name on different realms stay apart.
 ---------------------------------------------------------------------------
-local myRealm
+-- The realm name exactly as the game gives it (CAMWOW US1 Realm 8 PvP), or nil while the game reports nothing yet,
+-- which it does early after login. Never guessed.
 function N.MyRealm()
-    if myRealm then return myRealm end
-    local r = (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName and GetRealmName()) or nil
-    if type(r) ~= "string" or IsSecret(r) or r == "" then return nil end
-    r = r:gsub("[%s%-]", "")
-    myRealm = r
-    return r
+    local r = GetRealmName and GetRealmName()
+    if type(r) == "string" and not IsSecret(r) and r ~= "" then return r end
+    return nil
 end
 
-local function CleanRealm(r)
-    r = tostring(r or ""):gsub("[%s%-]", "")
-    return r
+local function Squash(r) return (tostring(r or ""):gsub("[%s%-']", ""):lower()) end
+N.Squash = Squash
+
+-- This client has two-part character names (Dr Flamel). UnitName and GetPlayerInfoByGUID may hand back the second
+-- part as their second value, which is not a realm. Returns name, realm (realm nil when there is none).
+function N.JoinName(first, second)
+    if type(first) ~= "string" or IsSecret(first) or first == "" then return nil end
+    if type(second) ~= "string" or IsSecret(second) or second == "" then return first, nil end
+    local mine = N.MyRealm()
+    local isRealm = (mine and Squash(second) == Squash(mine)) or second:find("^CAMWOW") ~= nil
+    if isRealm then return first, second end
+    if first:find(" ", 1, true) then return first, nil end
+    return first .. " " .. second, nil
 end
 
--- "Name", "Name-Realm" or (name, realm) -> "Name-Realm"
+-- "Name", "Name-Realm" or (name, realm) -> "Name-Realm". Case is kept as given; keys are lower case.
 function N.Full(name, realm)
     if type(name) ~= "string" or IsSecret(name) then return nil end
     name = Trim(name)
@@ -122,14 +130,18 @@ function N.Full(name, realm)
         local n, r = name:match("^([^%-]+)%-(.+)$")
         if n then name, realm = n, r end
     end
-    realm = (type(realm) == "string" and not IsSecret(realm) and realm ~= "") and CleanRealm(realm) or N.MyRealm()
-    -- capitalise a typed name: first letter up, the rest down (the game does the same)
-    local first = name:sub(1, 1)
-    if first:byte() and first:byte() < 128 then
-        name = first:upper() .. name:sub(2):lower()
-    end
+    if type(realm) ~= "string" or IsSecret(realm) or realm == "" then realm = N.MyRealm() end
     if realm and realm ~= "" then return name .. "-" .. realm end
     return name
+end
+
+-- typed by hand: every word gets a capital first letter, as character names have
+function N.Typed(text)
+    text = Trim(text)
+    local n, r = text:match("^([^%-]+)%-(.+)$")
+    local nm = n or text
+    nm = nm:gsub("(%S)(%S*)", function(a, b) if a:byte() < 128 then return a:upper() .. b:lower() end return a .. b end)
+    return N.Full(nm, r)
 end
 
 function N.Key(full) return full and full:lower() or nil end
@@ -139,7 +151,8 @@ function N.Short(full)
     if not full then return "?" end
     local n, r = full:match("^([^%-]+)%-(.+)$")
     if not n then return full end
-    if r == N.MyRealm() then return n end
+    local mine = N.MyRealm()
+    if mine and Squash(r) == Squash(mine) then return n end
     return full
 end
 
@@ -148,8 +161,8 @@ function N.UnitFull(unit)
     local ok, n, r = pcall(UnitName, unit)
     if not ok or type(n) ~= "string" or IsSecret(n) or n == "" then return nil end
     if _G.UNKNOWNOBJECT and n == _G.UNKNOWNOBJECT then return nil end
-    if IsSecret(r) then r = nil end
-    return N.Full(n, r)
+    local name, realm = N.JoinName(n, r)
+    return N.Full(name, realm)
 end
 
 local function Plain(v, kind)
@@ -200,9 +213,9 @@ function N.MyFaction()
     if ok and type(f) == "string" and not IsSecret(f) then return f end
 end
 
-SLASH_BOUNTYHOUND1 = "/bountyhound"
-SLASH_BOUNTYHOUND2 = "/bh"
-SlashCmdList.BOUNTYHOUND = function(input)
+SLASH_GRUDGE1 = "/grudge"
+SLASH_GRUDGE2 = "/bh"
+SlashCmdList.GRUDGE = function(input)
     local cmd, rest = Trim(input):match("^(%S*)%s*(.-)$")
     cmd = cmd:lower()
     if cmd == "debug" then
@@ -217,6 +230,6 @@ SlashCmdList.BOUNTYHOUND = function(input)
 end
 
 -- key binding names (Bindings.xml)
-BINDING_HEADER_BOUNTYHOUND = "Bountyhound"
-BINDING_NAME_BOUNTYHOUND_ADD = "Add target to hit list"
-BINDING_NAME_BOUNTYHOUND_TOGGLE = "Show or hide the window"
+BINDING_HEADER_GRUDGE = "Grudge"
+BINDING_NAME_GRUDGE_ADD = "Add target to hit list"
+BINDING_NAME_GRUDGE_TOGGLE = "Show or hide the window"

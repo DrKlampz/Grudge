@@ -1,4 +1,4 @@
 <Bindings>
-    <Binding name="BOUNTYHOUND_ADD" header="BOUNTYHOUND" category="ADDONS">Bountyhound_AddTarget()</Binding>
-    <Binding name="BOUNTYHOUND_TOGGLE" category="ADDONS">Bountyhound_Toggle()</Binding>
+    <Binding name="GRUDGE_ADD" header="GRUDGE" category="ADDONS">Grudge_AddTarget()</Binding>
+    <Binding name="GRUDGE_TOGGLE" category="ADDONS">Grudge_Toggle()</Binding>
 </Bindings>

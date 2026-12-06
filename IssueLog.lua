@@ -4,7 +4,7 @@
 -- Read it with /issues, or Ctrl+click an add-on's minimap button. Nothing is sent anywhere.
 local ADDON, NS = ...
 local VERSION = 6
-local DB_GLOBAL = "BountyhoundDB"        -- the add-on's SavedVariables table; the log lives inside it
+local DB_GLOBAL = "GrudgeDB"        -- the add-on's SavedVariables table; the log lives inside it
 local MAX_ENTRIES = 60
 local MAX_LEN = 500
 
@@ -388,7 +388,7 @@ D.tests[ADDON] = {}
 local function T(name, fn) table.insert(D.tests[ADDON], { name = name, fn = fn }) end
 local function Age(t) if not t or t == 0 then return "never" end return math.floor((time() - t) / 60) .. " min ago" end
 
-local SLASHKEY = { Bountyhound = "BOUNTYHOUND" }
+local SLASHKEY = { Grudge = "GRUDGE" }
 
 T("saved data is loaded", function() return type(_G[DB_GLOBAL]) == "table" end)
 T("version is set", function() return (version ~= nil and version ~= ""), tostring(version) end)
@@ -413,10 +413,9 @@ T("no blocked actions logged", function()
 end)
 
 local S = {}
-S.Bountyhound = function()
+S.Grudge = function()
     T("error reporter exists", function() return type(NS.ReportError) == "function" end)
     T("this character has a record store", function() return NS.Store ~= nil and type(NS.Store()) == "table" end)
-    T("combat log reader exists", function() return type(CombatLogGetCurrentEventInfo) == "function" end)
     T("kill message parser works", function() return NS.ParseHonorKill ~= nil and NS.ParseHonorKill("Testname dies, honorable kill Rank: Scout (Estimated Honor Points: 10)") == "Testname" end)
 end
 if S[ADDON] then S[ADDON]() end
