@@ -15,6 +15,7 @@ Core.lua
 Data.lua
 Stats.lua
 Look.lua
+Changelog.lua
 LookSetup.lua
 Track.lua
 Alert.lua
