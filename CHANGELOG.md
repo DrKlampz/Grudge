@@ -1,3 +1,7 @@
+## v0.2.3
+
+- New: PvP records. Battlegrounds and arenas you finish are counted as won or lost with your kills, deaths, honor and flag captures in each, honor is kept by day and week, duels are counted (and who you duel most), and chains of kills in a short time show as a double kill, triple kill and up, with a banner and sound. All of it is in the PvP part of the Stats tab, with options under Options and looks.
+
 ## v0.2.2
 
 - New: one welcome window and one What's new window for all of the add-ons (type /myaddons or /whatsnew to open them again), and a one-window health overview in the issue log

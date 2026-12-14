@@ -355,6 +355,7 @@ function N.ClearStats()
     s.log, s.friends, s.days = {}, {}, {}
     s.byClassK, s.byClassD, s.byZoneK, s.byZoneD = {}, {}, {}, {}
     s.topVictim, s.bigDone, s.bigTaken, s.bigHealDone, s.bigHealTaken = nil, nil, nil, nil, nil
+    s.pvp = nil
     s.totals = {}
     N.ResetStoreCache()
     N.Store()

@@ -81,6 +81,8 @@ end
 ---------------------------------------------------------------------------
 -- A hit-list player is in view
 ---------------------------------------------------------------------------
+A.Banner, A.Play = ShowBanner, Play
+
 function A.Spot(p, full, force)
     local db = N.db
     if not (db and db.alerts) or not p then return end

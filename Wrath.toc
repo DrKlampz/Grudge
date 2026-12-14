@@ -18,5 +18,6 @@ Look.lua
 Changelog.lua
 LookSetup.lua
 Track.lua
+Pvp.lua
 Alert.lua
 UI.lua

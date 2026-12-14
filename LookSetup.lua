@@ -29,6 +29,13 @@ local function Options()
             L.Choice("Events kept in the log", db, "keepLog", { { 50, "50" }, { 100, "100" }, { 250, "250" }, { 500, "500" } }),
             L.Note("The game hides some combat details from add-ons, so Wrath uses the combat log, the honorable-kill messages and what it can see. When it cannot be sure who killed you, the log marks that death as \"likely\"."),
         } },
+        { id = "pvp", title = "PvP: battlegrounds, honor, duels", rows = {
+            L.Kon("Keep battleground, arena, duel and honor records", db, "pvpTrack", ui),
+            L.Kon("Announce double kills, triple kills and longer chains", db, "multiKill"),
+            L.Kon("Play a sound for them", db, "multiKillSound"),
+            L.Choice("A chain keeps going if the next kill comes within", db, "multiWindow", { { 8, "8 seconds" }, { 15, "15 seconds" }, { 30, "30 seconds" }, { 60, "1 minute" } }),
+            L.Note("Wrath notes every battleground and arena you finish (won, lost, your kills and deaths in it, honor and flags), your honor by day, and your duels. See the PvP part of the Stats tab."),
+        } },
         { id = "display", title = "Display", rows = {
             L.Koff("Show the minimap button", mmdb, "show", function() if N.UI and N.UI.UpdateMinimap then N.UI.UpdateMinimap() end end),
             L.Kon("Add a Wrath section to the tooltip of players on your list", db, "tooltip"),
