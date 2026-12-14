@@ -1,4 +1,5 @@
 <Bindings>
     <Binding name="WRATH_ADD" header="WRATH" category="ADDONS">Wrath_AddTarget()</Binding>
     <Binding name="WRATH_TOGGLE" category="ADDONS">Wrath_Toggle()</Binding>
+    <Binding name="WRATH_REPORT" category="ADDONS">Wrath_ReportTarget()</Binding>
 </Bindings>

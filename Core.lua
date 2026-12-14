@@ -233,3 +233,4 @@ end
 BINDING_HEADER_WRATH = "Wrath"
 BINDING_NAME_WRATH_ADD = "Add target to hit list"
 BINDING_NAME_WRATH_TOGGLE = "Show or hide the window"
+BINDING_NAME_WRATH_REPORT = "Tell my guild where my target is"

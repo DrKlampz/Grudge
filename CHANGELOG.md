@@ -1,6 +1,7 @@
 ## v0.2.3
 
 - New: PvP records. Battlegrounds and arenas you finish are counted as won or lost with your kills, deaths, honor and flag captures in each, honor is kept by day and week, duels are counted (and who you duel most), and chains of kills in a short time show as a double kill, triple kill and up, with a banner and sound. All of it is in the PvP part of the Stats tab, with options under Options and looks.
+- New: more alerts and tools. A warning when a hit-list player starts hitting you, when 3 or more enemy players are in view, and for players from enemy guilds you add; a recap of who hurt you most after you die; kills can be said in chat; a key binding to tell your guild where your target is; and an option to put a skull on hit-list players.
 
 ## v0.2.2
 

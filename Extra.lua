@@ -1,0 +1,217 @@
+-- Wrath extras: more alerts and tools. A listed player attacking you, being outnumbered, enemy guilds on the list, a recap of
+-- what killed you, announcing your kills, telling your guild where an enemy is, and marking listed players.
+local ADDON_NAME, N = ...
+local X = {}
+N.Extra = X
+
+local floor = math.floor
+local function IsSecret(v) return N.IsSecret(v) end
+local function B(fn, ...)
+    if type(fn) ~= "function" then return nil end
+    local ok, a = pcall(fn, ...)
+    if not ok or IsSecret(a) then return nil end
+    return a
+end
+
+N.DEFAULTS.attackAlert = true      -- warn when a listed player starts hitting you
+N.DEFAULTS.crowdAlert = 3          -- warn when this many enemy players are in view (0 = never)
+N.DEFAULTS.guildAlert = true       -- warn about players from guilds on your enemy guild list
+N.DEFAULTS.guilds = {}             -- [lowercase guild] = guild name
+N.DEFAULTS.deathRecap = true       -- after you die, say what hurt you most
+N.DEFAULTS.announce = "OFF"        -- say your kills in chat: OFF, SAY, PARTY, GUILD
+N.DEFAULTS.markListed = false      -- put a skull on a listed player when you target them
+
+local function Banner(top, name, sub)
+    if N.db.alertBanner and N.Alert and N.Alert.Banner then N.Alert.Banner("|cffd9534f" .. top .. "|r", name, sub or "") end
+    if N.db.alertSound and N.Alert and N.Alert.Play then N.Alert.Play() end
+end
+
+local function Spaced(text) return (text:gsub("(.)", "%1 ")):gsub("%s+$", "") end
+local function Quiet() return N.InPvPInstance() and not N.db.alertInPvP end
+
+---------------------------------------------------------------------------
+-- Damage taken: a listed player attacking you, and the recap after you die
+---------------------------------------------------------------------------
+local recent = {}          -- newest last: { who, amount, spell, t }
+local attackAt = {}
+
+local baseDamage
+local function WrapDamage()
+    if baseDamage or not N.RecordDamage then return end
+    baseDamage = N.RecordDamage
+    N.RecordDamage = function(full, amount, spell, dir, ...)
+        local ret = baseDamage(full, amount, spell, dir, ...)
+        if dir == "taken" and full and type(amount) == "number" then
+            local now = GetTime()
+            recent[#recent + 1] = { who = full, a = amount, s = spell, t = now }
+            while #recent > 80 or (recent[1] and now - recent[1].t > 12) do table.remove(recent, 1) end
+            if N.db.attackAlert and not Quiet() then
+                local p = N.Get(full)
+                local key = N.Key(full)
+                if p and p.list and (not attackAt[key] or now - attackAt[key] > 45) then
+                    attackAt[key] = now
+                    local c = ("|cff%s%s|r"):format(N.ClassColor(p.class), N.Short(full))
+                    Banner(Spaced("ATTACKED"), c, "a hit-list player is hitting you")
+                    N.Print(c .. " (hit list) is attacking you.")
+                end
+            end
+        end
+        return ret
+    end
+end
+
+local baseDeath
+local function WrapDeath()
+    if baseDeath or not N.RecordDeath then return end
+    baseDeath = N.RecordDeath
+    N.RecordDeath = function(...)
+        local ret = baseDeath(...)
+        if N.db.deathRecap then
+            local now, by, total = GetTime(), {}, 0
+            for _, e in ipairs(recent) do
+                if now - e.t <= 12 then
+                    local b = by[e.who] or { who = e.who, a = 0, big = 0 }
+                    by[e.who] = b
+                    b.a = b.a + e.a
+                    if e.a > b.big then b.big, b.spell = e.a, e.s end
+                    total = total + e.a
+                end
+            end
+            local list = {}
+            for _, b in pairs(by) do list[#list + 1] = b end
+            table.sort(list, function(a, b) return a.a > b.a end)
+            if #list > 0 then
+                local parts = {}
+                for i = 1, math.min(3, #list) do
+                    parts[#parts + 1] = ("%s %d%s"):format(N.Short(list[i].who), list[i].a, list[i].spell and (" (" .. list[i].spell .. ")") or "")
+                end
+                N.Print(("Death recap: %d damage from %d player%s in the last 12 seconds: %s"):format(total, #list, #list == 1 and "" or "s", table.concat(parts, ", ")))
+            end
+            recent = {}
+        end
+        return ret
+    end
+end
+
+---------------------------------------------------------------------------
+-- Outnumbered
+---------------------------------------------------------------------------
+local lastCrowd = -100
+local function CountEnemies()
+    local n = 0
+    local mine = N.MyFaction()
+    for i = 1, 40 do
+        local u = "nameplate" .. i
+        if B(UnitExists, u) and B(UnitIsPlayer, u) == true and B(UnitIsDeadOrGhost, u) ~= true then
+            local f = B(UnitFactionGroup, u)
+            local enemy
+            if type(f) == "string" and mine then enemy = f ~= mine else enemy = B(UnitIsEnemy, "player", u) == true end
+            if enemy then n = n + 1 end
+        end
+    end
+    return n
+end
+
+local function CrowdCheck()
+    local limit = N.db and N.db.crowdAlert or 0
+    if limit <= 0 or Quiet() then return end
+    if B(UnitIsDeadOrGhost, "player") == true then return end
+    local now = GetTime()
+    if now - lastCrowd < 45 then return end
+    local n = CountEnemies()
+    if n >= limit then
+        lastCrowd = now
+        Banner(Spaced("OUTNUMBERED"), ("%d enemy players in view"):format(n), "")
+        N.Print(("|cffff6060Outnumbered:|r %d enemy players are in view."):format(n))
+    end
+end
+
+---------------------------------------------------------------------------
+-- Enemy guilds
+---------------------------------------------------------------------------
+local guildSeen = {}
+local function CheckGuild(unit)
+    local db = N.db
+    if not (db and db.guildAlert and next(db.guilds)) or Quiet() then return end
+    if B(UnitExists, unit) ~= true or B(UnitIsPlayer, unit) ~= true then return end
+    local mine = N.MyFaction()
+    local f = B(UnitFactionGroup, unit)
+    if f == mine then return end
+    local g = B(GetGuildInfo, unit)
+    if type(g) ~= "string" or g == "" or not db.guilds[g:lower()] then return end
+    local full = N.UnitFull(unit)
+    if not full then return end
+    local key = N.Key(full)
+    local now = GetTime()
+    if guildSeen[key] and now - guildSeen[key] < (db.alertCooldown or 90) then return end
+    guildSeen[key] = now
+    local ok, _, token = pcall(UnitClass, unit)
+    local c = ("|cff%s%s|r"):format(N.ClassColor(ok and not IsSecret(token) and token or nil), N.Short(full))
+    Banner(Spaced("ENEMY GUILD"), c, "<" .. g .. ">")
+    N.Print(("%s of <%s> is nearby."):format(c, g))
+end
+
+function X.AddTargetGuild()
+    local g = B(GetGuildInfo, "target")
+    if type(g) ~= "string" or g == "" then N.Print("Target an enemy player who is in a guild first.") return end
+    N.db.guilds[g:lower()] = g
+    N.Print(("Added <%s> to your enemy guild list."):format(g))
+end
+
+function X.ShowGuilds()
+    local list = {}
+    for _, g in pairs(N.db.guilds) do list[#list + 1] = "<" .. g .. ">" end
+    table.sort(list)
+    N.Print(#list == 0 and "Your enemy guild list is empty." or ("Enemy guilds: " .. table.concat(list, ", ")))
+end
+
+function X.ClearGuilds() N.db.guilds = {} N.Print("Enemy guild list cleared.") end
+
+---------------------------------------------------------------------------
+-- Tell your guild, announce kills, mark
+---------------------------------------------------------------------------
+function X.ReportTarget()
+    if B(UnitExists, "target") ~= true or B(UnitIsPlayer, "target") ~= true then N.Print("Target an enemy player first.") return end
+    if not (IsInGuild and IsInGuild()) then N.Print("You are not in a guild.") return end
+    local full = N.UnitFull("target")
+    if not full then return end
+    local ok, cname = pcall(UnitClass, "target")
+    local lvl = B(UnitLevel, "target")
+    local zone = N.Zone()
+    local msg = ("[Wrath] %s%s%s spotted%s."):format(N.Short(full),
+        (ok and type(cname) == "string" and not IsSecret(cname)) and (" (" .. (lvl and (lvl .. " ") or "") .. cname .. ")") or "",
+        "", zone ~= "" and (" in " .. zone) or "")
+    SendChatMessage(msg, "GUILD")
+end
+function Wrath_ReportTarget() X.ReportTarget() end
+
+local function Announce(kind, p, entry)
+    local ch = N.db.announce
+    if kind ~= "kill" or not p or not ch or ch == "OFF" then return end
+    if ch == "PARTY" and not (IsInGroup and IsInGroup()) then return end
+    if ch == "GUILD" and not (IsInGuild and IsInGuild()) then return end
+    local text = ("[Wrath] Killed %s%s."):format(N.Short(N.FullOf(p)), (entry and entry.revenge) and " (revenge)" or "")
+    pcall(SendChatMessage, text, ch)
+end
+
+local function Mark(unit)
+    if not (N.db and N.db.markListed) then return end
+    if B(UnitExists, unit) ~= true or B(UnitIsPlayer, unit) ~= true then return end
+    local full = N.UnitFull(unit)
+    local p = full and N.Get(full)
+    if p and p.list then
+        local cur = B(GetRaidTargetIndex, unit)
+        if not cur then pcall(SetRaidTarget, unit, 8) end
+    end
+end
+
+---------------------------------------------------------------------------
+N.AddHook("loaded", function()
+    WrapDamage()
+    WrapDeath()
+    N.AddHook("recorded", Announce)
+    if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(2, CrowdCheck) end
+end)
+N.On("NAME_PLATE_UNIT_ADDED", function(_, unit) if type(unit) == "string" and not IsSecret(unit) then CheckGuild(unit) end end)
+N.On("PLAYER_TARGET_CHANGED", function() CheckGuild("target") Mark("target") end)
+N.On("UPDATE_MOUSEOVER_UNIT", function() CheckGuild("mouseover") end)
