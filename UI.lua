@@ -318,8 +318,6 @@ local function Build()
     frame.addBtn:SetPoint("LEFT", frame.addBox, "RIGHT", 6, 0)
     frame.targetBtn = Button(frame, "Add target", 90, function() UI.AddTarget() Fill() end)
     frame.targetBtn:SetPoint("LEFT", frame.addBtn, "RIGHT", 4, 0)
-    local opts = Button(frame, "Options and looks", 130, function() if N.WinLook then N.WinLook.Toggle() end end)
-    opts:SetPoint("BOTTOMRIGHT", -14, 50)
 
     frame.noteLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     frame.noteLabel:SetPoint("BOTTOMLEFT", 18, 22) frame.noteLabel:SetText("Note")
