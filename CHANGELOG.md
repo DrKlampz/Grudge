@@ -1,3 +1,7 @@
+## v0.2.4
+
+- New: Update check: each addon now tells you in chat, once, when a newer version is out. Players running it share their version with guildmates and group members, and anyone with an older copy is told. Nothing is sent to any website.
+
 ## v0.2.3
 
 - New: PvP records. Battlegrounds and arenas you finish are counted as won or lost with your kills, deaths, honor and flag captures in each, honor is kept by day and week, duels are counted (and who you duel most), and chains of kills in a short time show as a double kill, triple kill and up, with a banner and sound. All of it is in the PvP part of the Stats tab, with options under Options and looks.
