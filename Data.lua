@@ -10,8 +10,8 @@ function N.MyKey()
     if UnitName then first, second = UnitName("player") end
     local name = N.JoinName(first, second)
     local realm = N.MyRealm()
-    if not (name and realm) then return nil end      -- the game has not said who or where yet; try again later
-    return name .. "-" .. realm
+    if not name then return nil end                  -- the game has not said who this is yet; try again later
+    return name .. "-" .. (realm or "")             -- no realm known at all: records are still kept, under the name alone
 end
 
 local cache

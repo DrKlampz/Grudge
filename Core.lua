@@ -100,9 +100,20 @@ frame:RegisterEvent("ADDON_LOADED")
 ---------------------------------------------------------------------------
 -- The realm name exactly as the game gives it (CAMWOW US1 Realm 8 PvP), or nil while the game reports nothing yet,
 -- which it does early after login. Never guessed.
+-- This client sometimes reports no realm name (right after login, and on some characters for a long time). Then the
+-- other name call and the last realm seen on this account are used, so the records are never lost for want of a realm.
 function N.MyRealm()
-    local r = GetRealmName and GetRealmName()
-    if type(r) == "string" and not IsSecret(r) and r ~= "" then return r end
+    for _, fn in ipairs({ GetRealmName, GetNormalizedRealmName }) do
+        if fn then
+            local ok, r = pcall(fn)
+            if ok and type(r) == "string" and not IsSecret(r) and r ~= "" then
+                if _G.WrathDB then _G.WrathDB.lastRealm = r end
+                return r
+            end
+        end
+    end
+    local last = _G.WrathDB and _G.WrathDB.lastRealm
+    if type(last) == "string" and last ~= "" then return last end
     return nil
 end
 

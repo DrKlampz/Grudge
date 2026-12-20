@@ -1,3 +1,7 @@
+## v0.2.5
+
+- Fixed: nothing was recorded (no kills, no deaths, no hit-list changes) when the game did not give a realm name, which it does on some characters and right after login. Wrath now falls back to the other realm call and to the last realm it saw, and keeps its records even when no realm is known.
+
 ## v0.2.4
 
 - New: Update check: each addon now tells you in chat, once, when a newer version is out. Players running it share their version with guildmates and group members, and anyone with an older copy is told. Nothing is sent to any website.
