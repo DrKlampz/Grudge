@@ -3,6 +3,7 @@
 - Fixed: nothing was recorded (no kills, no deaths, no hit-list changes) when the game did not give a realm name, which it does on some characters and right after login. Wrath now falls back to the other realm call and to the last realm it saw, and keeps its records even when no realm is known.
 
 - New: the player list now shows each player's guild in green next to their level and class (it was only in the tooltip). Names with two words are kept whole.
+- Fixed: characters with two-part names (like Dr Flamel) are now handled in the update check, so you are never mistaken for someone else, and the issue report's Discord text shows your whole name.
 
 ## v0.2.4
 
