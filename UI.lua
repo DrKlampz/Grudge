@@ -321,6 +321,10 @@ local function Build()
     frame.addBtn:SetPoint("LEFT", frame.addBox, "RIGHT", 6, 0)
     frame.targetBtn = Button(frame, "Add target", 90, function() UI.AddTarget() Fill() end)
     frame.targetBtn:SetPoint("LEFT", frame.addBtn, "RIGHT", 4, 0)
+    frame.bountyBtn = Button(frame, "Bounties", 70, function() if N.Bounty then N.Bounty.Toggle() end end)
+    frame.bountyBtn:SetPoint("LEFT", frame.targetBtn, "RIGHT", 4, 0)
+    frame.guildBtn = Button(frame, "Guild lists", 80, function() if N.Extra and N.Extra.OpenView then N.Extra.OpenView() end end)
+    frame.guildBtn:SetPoint("LEFT", frame.bountyBtn, "RIGHT", 4, 0)
 
     frame.noteLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     frame.noteLabel:SetPoint("BOTTOMLEFT", 18, 22) frame.noteLabel:SetText("Note")
@@ -470,6 +474,7 @@ local function MakeMinimap()
     btn:SetScript("OnClick", function(_, b)
         GameTooltip:Hide()
         if IsAltKeyDown and IsAltKeyDown() and N.WinLook then N.WinLook.Toggle() return end
+        if IsControlKeyDown and IsControlKeyDown() and N.Bounty then N.Bounty.Toggle() return end
         if IsShiftKeyDown and IsShiftKeyDown() then UI.AddTarget() Fill() return end
         if b == "RightButton" then
             N.db.alerts = not N.db.alerts
@@ -490,6 +495,7 @@ local function MakeMinimap()
         GameTooltip:AddLine("Right-click: alerts " .. (N.db.alerts and "off" or "on"), 0.9, 0.9, 0.9)
         GameTooltip:AddLine("Alt-click: options and looks", 0.9, 0.9, 0.9)
         GameTooltip:AddLine("Shift-click: add your target", 0.9, 0.9, 0.9)
+        GameTooltip:AddLine("Ctrl-click: bounty board", 0.9, 0.9, 0.9)
         GameTooltip:AddLine("Drag: move this button", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)

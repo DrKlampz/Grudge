@@ -1,3 +1,7 @@
+## v0.2.6
+
+- New: Bounties and Guild lists buttons on the main window, and Ctrl-click on the minimap button opens the bounty board, so neither is buried in the options menu.
+
 ## v0.2.5
 
 - New: put a whole enemy guild on your guild list automatically after its players have killed you 3, 5 or 10 times (option under More alerts and tools).
