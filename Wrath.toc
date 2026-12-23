@@ -20,6 +20,7 @@ LookSetup.lua
 Track.lua
 Pvp.lua
 Extra.lua
+Bounty.lua
 Alert.lua
 UI.lua
 VersionCheck.lua
