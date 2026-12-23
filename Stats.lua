@@ -84,6 +84,23 @@ function N.StatsLines()
         L("Best hunting ground", ("%s  (%d)"):format(zk[1].k, zk[1].v), tip)
     end
 
+    local w = s.where
+    if w and (w.wk + w.bk > 0) then
+        L("Kills: world / battlegrounds", ("%d / %d"):format(w.wk, w.bk), { "Open-world kills versus kills inside battlegrounds and arenas." })
+    end
+    local gk = TopOf(s.byGuildK, 8)
+    if gk[1] then
+        local tip = { "Kills by guild:" }
+        for _, e in ipairs(gk) do tip[#tip + 1] = ("<%s>  %d"):format(e.k, e.v) end
+        L("Most killed guild", ("<%s>  (%d)"):format(gk[1].k, gk[1].v), tip)
+    end
+    local rk = TopOf(s.byRaceK, 9)
+    if rk[1] then
+        local tip = { "Kills by race:" }
+        for _, e in ipairs(rk) do tip[#tip + 1] = ("%s  %d"):format(e.k, e.v) end
+        L("Most killed race", ("%s  (%d)"):format(rk[1].k, rk[1].v), tip)
+    end
+
     H("Deaths")
     L("Deaths", ("%s   (%s likely)"):format(Num(t.deaths), Num(t.likely)))
     L("Kill / death ratio", Ratio(t.kills, t.deaths))
@@ -108,6 +125,22 @@ function N.StatsLines()
         local tip = { "Deaths by zone:" }
         for _, e in ipairs(zd) do tip[#tip + 1] = ("%s  %d"):format(e.k, e.v) end
         L("Deadliest zone", ("%s  (%d)"):format(zd[1].k, zd[1].v), tip)
+    end
+
+    if w and (w.wd + w.bd > 0) then
+        L("Deaths: world / battlegrounds", ("%d / %d"):format(w.wd, w.bd), { "Open-world deaths versus deaths inside battlegrounds and arenas." })
+    end
+    local gd = TopOf(s.byGuildD, 8)
+    if gd[1] then
+        local tip = { "Deaths by killer's guild:" }
+        for _, e in ipairs(gd) do tip[#tip + 1] = ("<%s>  %d"):format(e.k, e.v) end
+        L("Guild that kills you most", ("<%s>  (%d)"):format(gd[1].k, gd[1].v), tip)
+    end
+    local rd = TopOf(s.byRaceD, 9)
+    if rd[1] then
+        local tip = { "Deaths by killer's race:" }
+        for _, e in ipairs(rd) do tip[#tip + 1] = ("%s  %d"):format(e.k, e.v) end
+        L("Race that kills you most", ("%s  (%d)"):format(rd[1].k, rd[1].v), tip)
     end
 
     H("Recently")

@@ -37,6 +37,9 @@ function N.Store()
     c.days = c.days or {}
     c.byClassK, c.byClassD = c.byClassK or {}, c.byClassD or {}
     c.byZoneK, c.byZoneD = c.byZoneK or {}, c.byZoneD or {}
+    c.byGuildK, c.byGuildD = c.byGuildK or {}, c.byGuildD or {}
+    c.byRaceK, c.byRaceD = c.byRaceK or {}, c.byRaceD or {}
+    c.where = c.where or { wk = 0, wd = 0, bk = 0, bd = 0 }
     c.totals = c.totals or {}
     for _, f in ipairs(TOTALS) do c.totals[f] = c.totals[f] or 0 end
     c.realm = N.MyRealm()
@@ -178,6 +181,17 @@ local function Bump(tbl, key)
     tbl[key] = (tbl[key] or 0) + 1
 end
 
+-- world (open world) versus battleground / arena, for the kill and death split
+local function WhereBump(s, kind)
+    local inst, typ = false, nil
+    if IsInInstance then inst, typ = IsInInstance() end
+    local bg = inst and (typ == "pvp" or typ == "arena")
+    local w = s.where
+    if not w then return end
+    local f = (bg and "b" or "w") .. kind
+    w[f] = (w[f] or 0) + 1
+end
+
 local function DayBump(s, field)
     local d = date("%Y-%m-%d")
     local day = s.days[d]
@@ -243,6 +257,9 @@ function N.RecordKill(full, how, info)
     end
     Bump(s.byClassK, p.class)
     Bump(s.byZoneK, N.Zone())
+    Bump(s.byGuildK, p.guild)
+    Bump(s.byRaceK, p.race)
+    WhereBump(s, "k")
     DayBump(s, "k")
     LogAdd(entry)
     N.Fire("recorded", "kill", p, entry)
@@ -275,6 +292,9 @@ function N.RecordDeath(full, sure, info, attackers)
     if attackers and attackers >= 3 then totals.ganked = totals.ganked + 1 entry.ganked = true end
     Bump(s.byClassD, p.class)
     Bump(s.byZoneD, N.Zone())
+    Bump(s.byGuildD, p.guild)
+    Bump(s.byRaceD, p.race)
+    WhereBump(s, "d")
     DayBump(s, "d")
     LogAdd(entry)
     local limit = N.db.autoAddDeaths or 0
@@ -354,6 +374,8 @@ function N.ClearStats()
     end
     s.log, s.friends, s.days = {}, {}, {}
     s.byClassK, s.byClassD, s.byZoneK, s.byZoneD = {}, {}, {}, {}
+    s.byGuildK, s.byGuildD, s.byRaceK, s.byRaceD = {}, {}, {}, {}
+    s.where = { wk = 0, wd = 0, bk = 0, bd = 0 }
     s.topVictim, s.bigDone, s.bigTaken, s.bigHealDone, s.bigHealTaken = nil, nil, nil, nil, nil
     s.pvp = nil
     s.totals = {}
