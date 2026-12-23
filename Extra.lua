@@ -206,7 +206,88 @@ local function Mark(unit)
 end
 
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Enemy guild rivalry: put a guild on the enemy list after its players have killed you enough times
+---------------------------------------------------------------------------
+N.DEFAULTS.autoAddGuild = 0        -- add a guild to the enemy list after this many deaths to its players (0 = never)
+
+local function GuildRivalry(kind, p)
+    local limit = N.db and N.db.autoAddGuild or 0
+    if kind ~= "death" or limit <= 0 or not p or not p.guild then return end
+    local s = N.Store()
+    local n = s and s.byGuildD and s.byGuildD[p.guild] or 0
+    if n >= limit and not N.db.guilds[p.guild:lower()] then
+        N.db.guilds[p.guild:lower()] = p.guild
+        N.Print(("<%s> has killed you %d times and is now on your enemy guild list."):format(p.guild, n))
+    end
+end
+
+---------------------------------------------------------------------------
+-- Sharing the hit list with guildmates running Wrath. Received names wait until you accept them.
+---------------------------------------------------------------------------
+local SHARE = "WRATHL"
+local incoming = {}
+pcall(function() if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(SHARE) end end)
+
+function X.ShareList()
+    if not (IsInGuild and IsInGuild()) then N.Print("You are not in a guild.") return end
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then N.Print("Sharing is not available here.") return end
+    local s = N.Store()
+    if not s then return end
+    local n = 0
+    for _, p in pairs(s.players) do
+        if p.list then
+            local line = table.concat({ "P", N.FullOf(p), p.prio or 2, p.class or "", p.guild or "" }, "|")
+            if #line < 240 then
+                pcall(C_ChatInfo.SendAddonMessage, SHARE, line, "GUILD")
+                n = n + 1
+            end
+        end
+    end
+    N.Print(n == 0 and "Your hit list is empty, nothing to share." or ("Shared %d players with your guild."):format(n))
+end
+
+function X.AcceptShared()
+    local n = 0
+    for key, e in pairs(incoming) do
+        local p, new = N.ListAdd(e.full, { class = e.class, guild = e.guild })
+        if p then
+            if new then p.prio = e.prio n = n + 1 end
+        end
+        incoming[key] = nil
+    end
+    N.Print(n == 0 and "No shared players waiting." or ("Added %d shared players to your hit list."):format(n))
+end
+
+N.On("CHAT_MSG_ADDON", function(_, prefix, text, channel, sender)
+    if prefix ~= SHARE or channel ~= "GUILD" or type(text) ~= "string" or IsSecret(text) then return end
+    local me = (N.MyName and N.MyName()) or UnitName("player")
+    if type(sender) == "string" and sender:match("^[^%-]+") == me then return end
+    local tag, full, prio, class, guild = strsplit("|", text)
+    if tag ~= "P" or not full or full == "" or #full > 60 then return end
+    local key = N.Key(full)
+    if incoming[key] then return end
+    local p = N.Get(full)
+    if p and p.list then return end
+    local count = 0
+    for _ in pairs(incoming) do count = count + 1 end
+    if count >= 200 then return end
+    incoming[key] = { full = full, prio = tonumber(prio) or 2, class = class ~= "" and class or nil, guild = guild ~= "" and guild or nil }
+    X.sharedNote = X.sharedNote or GetTime()
+    if C_Timer and C_Timer.After then
+        C_Timer.After(3, function()
+            if X.sharedNote and GetTime() - X.sharedNote >= 2.9 then
+                X.sharedNote = nil
+                local c = 0 for _ in pairs(incoming) do c = c + 1 end
+                if c > 0 then N.Print(("A guildmate shared %d players. Alt-click the minimap button, More alerts and tools, Add shared players, to add them."):format(c)) end
+            end
+        end)
+    end
+end)
+
 N.AddHook("loaded", function()
+    N.AddHook("recorded", GuildRivalry)
     WrapDamage()
     WrapDeath()
     N.AddHook("recorded", Announce)

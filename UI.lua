@@ -129,6 +129,7 @@ local function Fill()
                 if e.level and e.level > 0 then bits[#bits + 1] = e.level elseif e.level == -1 then bits[#bits + 1] = "??" end
                 if e.class then bits[#bits + 1] = N.ClassName(e.class) end
                 if e.guild then bits[#bits + 1] = "|cff99e699<" .. e.guild .. ">|r" end
+                if e.zone and e.zone ~= "" then bits[#bits + 1] = "|cff8a8f98" .. e.zone .. "|r" end
                 r.info:SetText(table.concat(bits, " "))
                 r.score:SetText(("|cff40ff40%d|r : |cffff5050%d|r"):format(e.k or 0, N.Deaths(e)))
                 r.ago:SetText(N.Ago(e.last))

@@ -1,5 +1,8 @@
 ## v0.2.5
 
+- New: put a whole enemy guild on your guild list automatically after its players have killed you 3, 5 or 10 times (option under More alerts and tools).
+- New: share your hit list with guildmates who run Wrath, and add the lists they share (nothing is added until you press Add shared players).
+- New: the player list shows the zone where each player was last seen.
 - New: more stats. Kills and deaths against each enemy guild (most killed guild, the guild that kills you most), by race, and split into open world versus battlegrounds and arenas, so the kill/death picture is not skewed by battleground fights. Counting starts from this version.
 - Fixed: nothing was recorded (no kills, no deaths, no hit-list changes) when the game did not give a realm name, which it does on some characters and right after login. Wrath now falls back to the other realm call and to the last realm it saw, and keeps its records even when no realm is known.
 
