@@ -147,6 +147,7 @@ local function Fill()
     frame.noteLabel:SetShown(listTab)
     frame.prio:SetShown(listTab and p ~= nil and p.list == true)
     frame.toggle:SetShown(listTab and p ~= nil)
+    frame.bounty:SetShown(listTab and p ~= nil)
     if p then
         frame.toggle:SetText(p.list and "Remove" or "Add to list")
         local pr = N.PRIO[p.prio or 2]
@@ -349,6 +350,11 @@ local function Build()
         Fill()
     end)
     frame.toggle:SetPoint("LEFT", frame.prio, "RIGHT", 4, 0)
+    frame.bounty = Button(frame, "Bounty", 70, function()
+        local p = Selected()
+        if p and N.Bounty then N.Bounty.Open(N.Short(N.FullOf(p))) end
+    end)
+    frame.bounty:SetPoint("LEFT", frame.toggle, "RIGHT", 4, 0)
 
     frame:SetScript("OnUpdate", function(self, dt)
         self.t = (self.t or 0) + dt

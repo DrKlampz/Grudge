@@ -347,6 +347,16 @@ function Bn.Refresh()
     if frame then Fill() end
 end
 
+-- open the board with a player's name ready to post (from the player list)
+function Bn.Open(name)
+    Build()
+    frame:Show()
+    frame.who:SetText(name or "")
+    frame.gold:SetFocus()
+    Bn.Refresh()
+    Fill()
+end
+
 function Bn.Toggle()
     Build()
     if frame:IsShown() then frame:Hide() return end

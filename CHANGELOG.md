@@ -1,6 +1,7 @@
 ## v0.2.5
 
 - New: put a whole enemy guild on your guild list automatically after its players have killed you 3, 5 or 10 times (option under More alerts and tools).
+- New: a Bounty button in the player list: select anyone who killed you (or anyone on your list) and post a bounty on them in one click, in the world or in a battleground.
 - New: bounty board (/wrath bounty, or More alerts and tools). Post a gold reward on an enemy player; a guildmate who runs Wrath claims it, Wrath sends you a proof of the kill (who, where, when, killing blow) and you pay them yourself. A hunter who is not paid can report the poster; the report goes to every guildmate running Wrath, and the board warns about posters with reports.
 - New: guild hit lists. Open a window (Alt-click the minimap button, More alerts and tools, See guildmates' hit lists, or /wrath guild) to read the hit list, kills and deaths of any guildmate who runs Wrath, live, with nothing to import. You can switch off letting others see yours.
 - New: share your hit list with guildmates who run Wrath, and add the lists they share (nothing is added until you press Add shared players).
