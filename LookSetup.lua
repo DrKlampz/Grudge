@@ -38,6 +38,8 @@ local function Options()
             L.Button("Clear the guild list", function() N.Extra.ClearGuilds() end, 170),
             L.Choice("Put a guild on the enemy list after its players have killed me", db, "autoAddGuild", { { 0, "Never" }, { 3, "3 times" }, { 5, "5 times" }, { 10, "10 times" } }),
             L.Button("Share my hit list with my guild", function() N.Extra.ShareList() end, 200),
+            L.Button("See guildmates' hit lists", function() N.Extra.OpenView() end, 200),
+            L.Kon("Let guildmates who run Wrath see my hit list and totals", db, "shareView"),
             L.Button("Add shared players", function() N.Extra.AcceptShared() end, 200),
             L.Kon("After I die, say which players hurt me most", db, "deathRecap"),
             L.Choice("Say my kills in chat", db, "announce", { { "OFF", "Off" }, { "SAY", "Say" }, { "PARTY", "Party" }, { "GUILD", "Guild" } }),

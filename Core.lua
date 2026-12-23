@@ -233,6 +233,8 @@ SlashCmdList.WRATH = function(input)
         local v = rest:lower()
         if v == "on" then N.db.debug = true elseif v == "off" then N.db.debug = false else N.db.debug = not N.db.debug end
         Print("Debug " .. (N.db.debug and "on." or "off."))
+    elseif cmd == "guild" then
+        if N.Extra then N.Extra.OpenView() end
     elseif cmd == "sources" then
         if N.Track then N.Track.Report() end
     else

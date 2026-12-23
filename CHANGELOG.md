@@ -1,6 +1,7 @@
 ## v0.2.5
 
 - New: put a whole enemy guild on your guild list automatically after its players have killed you 3, 5 or 10 times (option under More alerts and tools).
+- New: guild hit lists. Open a window (Alt-click the minimap button, More alerts and tools, See guildmates' hit lists, or /wrath guild) to read the hit list, kills and deaths of any guildmate who runs Wrath, live, with nothing to import. You can switch off letting others see yours.
 - New: share your hit list with guildmates who run Wrath, and add the lists they share (nothing is added until you press Add shared players).
 - New: the player list shows the zone where each player was last seen.
 - New: more stats. Kills and deaths against each enemy guild (most killed guild, the guild that kills you most), by race, and split into open world versus battlegrounds and arenas, so the kill/death picture is not skewed by battleground fights. Counting starts from this version.

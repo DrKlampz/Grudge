@@ -286,6 +286,130 @@ N.On("CHAT_MSG_ADDON", function(_, prefix, text, channel, sender)
     end
 end)
 
+---------------------------------------------------------------------------
+-- Looking at a guildmate's hit list without importing it. Guildmates running Wrath answer a request with their list
+-- (if they allow it) and you read it in a window. Nothing is added to your own list.
+---------------------------------------------------------------------------
+N.DEFAULTS.shareView = true        -- let guildmates who run Wrath look at my hit list and totals
+local remote, remoteOrder = {}, {}
+local lastAnswer = {}
+local viewFrame, viewSel
+
+local function Whisper(to, msg) pcall(C_ChatInfo.SendAddonMessage, SHARE, msg, "WHISPER", to) end
+
+local function AnswerView(to)
+    if not (N.db and N.db.shareView) then Whisper(to, "N") return end
+    local now = GetTime()
+    if lastAnswer[to] and now - lastAnswer[to] < 20 then return end
+    lastAnswer[to] = now
+    local s = N.Store()
+    if not s then return end
+    local t = s.totals
+    Whisper(to, table.concat({ "S", t.kills or 0, t.deaths or 0, t.best or 0 }, "|"))
+    local n = 0
+    for _, p in pairs(s.players) do
+        if p.list and n < 150 then
+            local line = table.concat({ "L", N.FullOf(p), p.prio or 2, p.class or "", p.guild or "", p.k or 0, N.Deaths(p), p.zone or "" }, "|")
+            if #line < 240 then Whisper(to, line) n = n + 1 end
+        end
+    end
+    Whisper(to, "E")
+end
+
+local function ViewText()
+    local r = viewSel and remote[viewSel]
+    if not r then return "Press Refresh. Guildmates who run Wrath and share their list will appear above." end
+    local out = { ("|cffffd140%s|r   %d kills, %d deaths, best streak %d"):format(N.Short(viewSel), r.kills, r.deaths, r.best), "" }
+    table.sort(r.list, function(a, b) if a.prio ~= b.prio then return a.prio < b.prio end return a.full < b.full end)
+    for _, e in ipairs(r.list) do
+        local pr = N.PRIO[e.prio] or N.PRIO[2]
+        out[#out + 1] = ("|cff%s%s|r  |cff%s%s|r%s  |cff40ff40%d|r : |cffff5050%d|r  |cff8a8f98%s|r"):format(
+            pr[2], "\226\128\162", N.ClassColor(e.class), N.Short(e.full), e.guild and ("  |cff99e699<" .. e.guild .. ">|r") or "", e.k, e.d, e.zone or "")
+    end
+    if #r.list == 0 then out[#out + 1] = "Their hit list is empty." end
+    return table.concat(out, "\n")
+end
+
+local function ViewRefresh()
+    if not viewFrame then return end
+    for i, b in ipairs(viewFrame.pick) do
+        local name = remoteOrder[i]
+        if name then b:SetText(N.Short(name)) b:Show() b:SetEnabled(name ~= viewSel) else b:Hide() end
+    end
+    viewFrame.text:SetText(ViewText())
+    viewFrame.text:SetHeight(math.max(300, viewFrame.text:GetStringHeight() + 10))
+end
+
+local function BuildView()
+    if viewFrame then return end
+    viewFrame = N.WinLook.NewWindow("WrathGuildFrame")
+    local f = viewFrame
+    f:SetFrameStrata("DIALOG") f:SetToplevel(true) f:SetSize(520, 440) f:SetPoint("CENTER", -200, 0)
+    f:SetMovable(true) f:EnableMouse(true) f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving) f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetClampedToScreen(true)
+    if f.TitleText then f.TitleText:SetText("|cffd9534fWrath|r  guild hit lists") end
+    if UISpecialFrames then table.insert(UISpecialFrames, "WrathGuildFrame") end
+    local rf = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    rf:SetSize(80, 22) rf:SetPoint("TOPLEFT", 14, -30) rf:SetText("Refresh")
+    rf:SetScript("OnClick", function() X.RequestView() end)
+    f.pick = {}
+    local prev = rf
+    for i = 1, 5 do
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        b:SetSize(80, 22) b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
+        b:SetScript("OnClick", function() viewSel = remoteOrder[i] ViewRefresh() end)
+        b:Hide()
+        f.pick[i] = b prev = b
+    end
+    local sc = CreateFrame("ScrollFrame", "WrathGuildScroll", f, "UIPanelScrollFrameTemplate")
+    sc:SetPoint("TOPLEFT", 14, -62) sc:SetPoint("BOTTOMRIGHT", -34, 14)
+    f.text = sc:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local holder = CreateFrame("Frame", nil, sc)
+    holder:SetSize(460, 300)
+    sc:SetScrollChild(holder)
+    f.text:SetParent(holder)
+    f.text:SetPoint("TOPLEFT", 0, 0) f.text:SetWidth(460) f.text:SetJustifyH("LEFT") f.text:SetJustifyV("TOP")
+    f:Hide()
+end
+
+function X.RequestView()
+    if not (IsInGuild and IsInGuild()) then N.Print("You are not in a guild.") return end
+    remote, remoteOrder, viewSel = {}, {}, nil
+    pcall(C_ChatInfo.SendAddonMessage, SHARE, "Q", "GUILD")
+    ViewRefresh()
+end
+
+function X.OpenView()
+    BuildView()
+    if viewFrame:IsShown() then viewFrame:Hide() return end
+    viewFrame:Show()
+    X.RequestView()
+end
+
+N.On("CHAT_MSG_ADDON", function(_, prefix, text, channel, sender)
+    if prefix ~= SHARE or type(text) ~= "string" or IsSecret(text) or type(sender) ~= "string" then return end
+    local me = UnitName("player")
+    if sender:match("^[^%-]+") == me then return end
+    if channel == "GUILD" and text == "Q" then
+        AnswerView(sender)
+    elseif channel == "WHISPER" then
+        local tag, a, b, c, d, e, f2, g = strsplit("|", text)
+        local r = remote[sender]
+        if tag == "S" then
+            if not r then r = { kills = 0, deaths = 0, best = 0, list = {} } remote[sender] = r remoteOrder[#remoteOrder + 1] = sender end
+            r.kills, r.deaths, r.best = tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0
+            if not viewSel then viewSel = sender end
+        elseif tag == "L" and r and #r.list < 150 and a and #a <= 60 then
+            r.list[#r.list + 1] = { full = a, prio = tonumber(b) or 2, class = c ~= "" and c or nil, guild = d ~= "" and d or nil,
+                k = tonumber(e) or 0, d = tonumber(f2) or 0, zone = g }
+        elseif tag == "E" or tag == "N" then
+            -- done
+        end
+        if tag == "S" or tag == "L" or tag == "E" then ViewRefresh() end
+    end
+end)
+
 N.AddHook("loaded", function()
     N.AddHook("recorded", GuildRivalry)
     WrapDamage()
