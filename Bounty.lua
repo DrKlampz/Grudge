@@ -278,6 +278,7 @@ end
 local function Build()
     if frame then return end
     frame = N.WinLook.NewWindow("WrathBountyFrame")
+    N.WinLook.Attach("bounty", frame)
     frame:SetFrameStrata("DIALOG") frame:SetToplevel(true) frame:SetSize(560, 420) frame:SetPoint("CENTER", 0, 40)
     frame:SetMovable(true) frame:EnableMouse(true) frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart", frame.StartMoving) frame:SetScript("OnDragStop", frame.StopMovingOrSizing)

@@ -1,6 +1,7 @@
 ## v0.2.6
 
 - New: Bounties and Guild lists buttons on the main window, and Ctrl-click on the minimap button opens the bounty board, so neither is buried in the options menu.
+- Fixed: the bounty board and the guild hit lists window now use the same shared look (background, borders, fonts, close button) as the main window, and appear in the options list so you can restyle them.
 
 ## v0.2.5
 

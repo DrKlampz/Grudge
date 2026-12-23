@@ -343,6 +343,7 @@ end
 local function BuildView()
     if viewFrame then return end
     viewFrame = N.WinLook.NewWindow("WrathGuildFrame")
+    N.WinLook.Attach("guildlists", viewFrame)
     local f = viewFrame
     f:SetFrameStrata("DIALOG") f:SetToplevel(true) f:SetSize(520, 440) f:SetPoint("CENTER", -200, 0)
     f:SetMovable(true) f:EnableMouse(true) f:RegisterForDrag("LeftButton")

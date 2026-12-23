@@ -86,6 +86,8 @@ N.WinLook.Setup({
     db = function() return WrathDB end,
     windows = {
         { id = "main", name = "Main window", global = "WrathFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
+        { id = "bounty", name = "Bounty board", global = "WrathBountyFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
+        { id = "guildlists", name = "Guild hit lists", global = "WrathGuildFrame", strip = "backdrop", hide = { "bar" }, defaultOn = true, title = function(f) return f.title end, close = function(f) return f.closeBtn end },
         { id = "banner", name = "Alert banner", global = "WrathBanner", strip = "backdrop", noScale = true },
     },
 })
